@@ -1,0 +1,23 @@
+[package]
+name = "serial-assistant"
+version = "0.1.0"
+description = "Serial assistant (Tauri v2)"
+edition = "2024"
+
+[package.metadata.tauri-winres]
+# Silence tauri-winres "package.metadata does not exist" message and provide
+# basic Windows resource metadata (optional but nice to have).
+OriginalFilename = "serial-assistant.exe"
+ProductName = "Serial Assistant"
+FileDescription = "Serial Assistant"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

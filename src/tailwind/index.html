@@ -1,14 +1,598 @@
 ﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tailwind 版界面占位</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>串口通信工具 - VSCode 风格界面预览</title>
+    <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main>
-    <h1>Tailwind 版界面占位</h1>
-    <p>后续会根据 Fluent Light 主题重写。</p>
-  </main>
+    <div class="app-container">
+        <!-- 菜单栏 -->
+        <div class="menubar">
+            <div class="menu-item">文件</div>
+            <div class="menu-item">编辑</div>
+            <div class="menu-item">视图</div>
+            <div class="menu-item">工具</div>
+            <div class="menu-item">帮助</div>
+            <div class="menu-title">串口通信工具</div>
+            <div class="window-controls">
+                <span class="control minimize">─</span>
+                <span class="control maximize">□</span>
+                <span class="control close">×</span>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- 活动栏 -->
+            <div class="activity-bar">
+                <div class="activity-item active" data-panel="serial" title="串口管理">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 12h20M2 12l4-4m-4 4l4 4"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                </div>
+                <div class="activity-item" data-panel="serial-rebuild" title="串口重构">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M2 12h20M2 12l4-4m-4 4l4 4"/>
+                        <path d="M12 2v20M12 2l4 4m-4-4l-4 4"/>
+                    </svg>
+                </div>
+                <div class="activity-item" data-panel="can" title="CAN 通信">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="2" y="8" width="20" height="8" rx="2"/>
+                        <circle cx="6" cy="12" r="2"/>
+                        <circle cx="18" cy="12" r="2"/>
+                    </svg>
+                </div>
+                <div class="activity-item" data-panel="eth" title="ETH 通信">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                    </svg>
+                </div>
+                <div class="activity-item" data-panel="logs" title="日志查看">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                        <polyline points="10 9 9 9 8 9"/>
+                    </svg>
+                </div>
+                <div class="activity-item" data-panel="status" title="设备状态">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+                        <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+                    </svg>
+                </div>
+                <div class="activity-item" data-panel="settings" title="设置">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <!-- 串口管理面板 -->
+                <div class="sidebar-panel active" id="panel-serial">
+                    <div class="panel-section">
+                        <div class="panel-title">📡 串口列表</div>
+                        <div class="serial-list">
+                            <div class="serial-item connected">
+                                <div class="serial-info">
+                                    <span class="serial-name">COM1</span>
+                                    <span class="serial-baud">115200</span>
+                                </div>
+                                <span class="serial-status connected">● 已连接</span>
+                                <div class="serial-details">
+                                    <span>设备: STM32F4</span>
+                                    <span>固件: v1.2.3</span>
+                                </div>
+                            </div>
+                            <div class="serial-item">
+                                <div class="serial-info">
+                                    <span class="serial-name">COM3</span>
+                                    <span class="serial-baud">9600</span>
+                                </div>
+                                <span class="serial-status">○ 未连接</span>
+                            </div>
+                            <div class="serial-item">
+                                <div class="serial-info">
+                                    <span class="serial-name">COM5</span>
+                                    <span class="serial-baud">115200</span>
+                                </div>
+                                <span class="serial-status">○ 未连接</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-section">
+                        <div class="panel-title">⚙️ 串口配置</div>
+                        <div class="config-grid">
+                            <div class="config-item">
+                                <label>波特率</label>
+                                <select class="config-select">
+                                    <option>115200</option>
+                                    <option>9600</option>
+                                    <option>19200</option>
+                                    <option>38400</option>
+                                    <option>57600</option>
+                                </select>
+                            </div>
+                            <div class="config-item">
+                                <label>数据位</label>
+                                <select class="config-select">
+                                    <option>8</option>
+                                    <option>7</option>
+                                    <option>6</option>
+                                </select>
+                            </div>
+                            <div class="config-item">
+                                <label>停止位</label>
+                                <select class="config-select">
+                                    <option>1</option>
+                                    <option>1.5</option>
+                                    <option>2</option>
+                                </select>
+                            </div>
+                            <div class="config-item">
+                                <label>校验位</label>
+                                <select class="config-select">
+                                    <option>None</option>
+                                    <option>Odd</option>
+                                    <option>Even</option>
+                                </select>
+                            </div>
+                            <div class="config-item">
+                                <label>流控</label>
+                                <select class="config-select">
+                                    <option>None</option>
+                                    <option>RTS/CTS</option>
+                                    <option>XON/XOFF</option>
+                                </select>
+                            </div>
+                            <div class="config-item">
+                                <label>超时(ms)</label>
+                                <input type="number" class="config-input" value="1000">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-section">
+                        <div class="panel-title">🔗 操作按钮</div>
+                        <div class="button-group">
+                            <button class="btn btn-primary">连接</button>
+                            <button class="btn btn-secondary">断开</button>
+                            <button class="btn btn-secondary">刷新</button>
+                            <button class="btn btn-secondary">保存配置</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 串口重构面板 -->
+                <div class="sidebar-panel" id="panel-serial-rebuild">
+                    <div class="panel-section">
+                        <div class="panel-title">🔄 重构配置</div>
+                        <div class="config-item">
+                            <label>重构模式</label>
+                            <select class="config-select">
+                                <option>自动重连</option>
+                                <option>手动重连</option>
+                                <option>智能重连</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="panel-section">
+                        <div class="panel-title">📝 指令集管理</div>
+                        <button class="btn btn-secondary btn-small">+ 添加指令</button>
+                        <div class="command-list">
+                            <div class="command-item">• 设备信息查询</div>
+                            <div class="command-item">• 固件升级</div>
+                            <div class="command-item">• 数据采集</div>
+                            <div class="command-item">• 系统复位</div>
+                        </div>
+                    </div>
+
+                    <div class="panel-section">
+                        <div class="panel-title">⏱️ 定时任务</div>
+                        <div class="task-list">
+                            <div class="task-item">• 每5秒发送心跳包</div>
+                            <div class="task-item">• 每10秒查询状态</div>
+                        </div>
+                        <button class="btn btn-secondary btn-small">+ 添加定时任务</button>
+                    </div>
+                </div>
+
+                <!-- CAN 通信面板 -->
+                <div class="sidebar-panel" id="panel-can">
+                    <div class="panel-section">
+                        <div class="panel-title">🔌📡 CAN 通信</div>
+                        <div class="info-text">此功能正在开发中...</div>
+                    </div>
+                </div>
+
+                <!-- ETH 通信面板 -->
+                <div class="sidebar-panel" id="panel-eth">
+                    <div class="panel-section">
+                        <div class="panel-title">🌐 ETH 通信</div>
+                        <div class="info-text">此功能正在开发中...</div>
+                    </div>
+                </div>
+
+                <!-- 日志查看面板 -->
+                <div class="sidebar-panel" id="panel-logs">
+                    <div class="panel-section">
+                        <div class="panel-title">📋 日志查看</div>
+                        <div class="log-filter">
+                            <select class="config-select">
+                                <option>全部日志</option>
+                                <option>通信日志</option>
+                                <option>系统日志</option>
+                                <option>错误日志</option>
+                            </select>
+                        </div>
+                        <div class="log-list">
+                            <div class="log-item info">[14:32:15] COM1 connected</div>
+                            <div class="log-item info">[14:32:16] Data received: 4 bytes</div>
+                            <div class="log-item warning">[14:32:17] Timeout occurred</div>
+                            <div class="log-item error">[14:32:18] CRC check failed</div>
+                            <div class="log-item info">[14:32:19] Retrying...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 设备状态面板 -->
+                <div class="sidebar-panel" id="panel-status">
+                    <div class="panel-section">
+                        <div class="panel-title">📊 实时监控</div>
+                        <div class="device-info">
+                            <div class="info-row">
+                                <span class="label">设备:</span>
+                                <span class="value">STM32F4</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="label">状态:</span>
+                                <span class="value status-online">🟢 在线</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="label">运行时间:</span>
+                                <span class="value">2h 34m 12s</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="label">CPU:</span>
+                                <span class="value">45%</span>
+                            </div>
+                            <div class="info-row">
+                                <span class="label">内存:</span>
+                                <span class="value">62%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-section">
+                        <div class="panel-title">🌡️ 传感器数据</div>
+                        <div class="sensor-grid">
+                            <div class="sensor-item">
+                                <span class="sensor-label">温度</span>
+                                <span class="sensor-value">25.5°C</span>
+                            </div>
+                            <div class="sensor-item">
+                                <span class="sensor-label">湿度</span>
+                                <span class="sensor-value">60%</span>
+                            </div>
+                            <div class="sensor-item">
+                                <span class="sensor-label">电压</span>
+                                <span class="sensor-value">3.3V</span>
+                            </div>
+                            <div class="sensor-item">
+                                <span class="sensor-label">电流</span>
+                                <span class="sensor-value">120mA</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 设置面板 -->
+                <div class="sidebar-panel" id="panel-settings">
+                    <div class="panel-section">
+                        <div class="panel-title">⚙️ 全局设置</div>
+                        <div class="config-item">
+                            <label>主题</label>
+                            <select class="config-select">
+                                <option>浅色主题</option>
+                                <option>深色主题</option>
+                            </select>
+                        </div>
+                        <div class="config-item">
+                            <label>语言</label>
+                            <select class="config-select">
+                                <option>中文</option>
+                                <option>English</option>
+                            </select>
+                        </div>
+                        <div class="config-item">
+                            <label>字体大小</label>
+                            <select class="config-select">
+                                <option>12px</option>
+                                <option>13px</option>
+                                <option>14px</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 主编辑区 -->
+            <div class="editor-area">
+                <!-- 标签页 -->
+                <div class="tabs">
+                    <div class="tab active" data-tab="com1">
+                        <span class="tab-title">COM1 - 串口通信</span>
+                        <span class="tab-close">×</span>
+                    </div>
+                    <div class="tab" data-tab="com3">
+                        <span class="tab-title">COM3 - 串口通信</span>
+                        <span class="tab-close">×</span>
+                    </div>
+                    <div class="tab-add">+</div>
+                </div>
+
+                <!-- 编辑区内容 -->
+                <div class="tab-content active" id="content-com1">
+                    <!-- 数据接收区 -->
+                    <div class="receive-section">
+                        <div class="section-header">
+                            <span class="section-title">📥 数据接收区</span>
+                            <div class="section-actions">
+                                <input type="text" class="search-input" placeholder="🔍 搜索...">
+                                <select class="filter-select">
+                                    <option>全部</option>
+                                    <option>RX</option>
+                                    <option>TX</option>
+                                </select>
+                                <button class="btn-small">清空</button>
+                                <button class="btn-small">导出</button>
+                            </div>
+                        </div>
+                        <div class="receive-area" id="receive-area">
+                            <div class="data-line rx">
+                                <span class="timestamp">[14:32:15.123]</span>
+                                <span class="direction">RX:</span>
+                                <span class="data">0x01 0x02 0x03 0x04</span>
+                            </div>
+                            <div class="data-line tx">
+                                <span class="timestamp">[14:32:15.456]</span>
+                                <span class="direction">TX:</span>
+                                <span class="data">Hello World</span>
+                            </div>
+                            <div class="data-line rx">
+                                <span class="timestamp">[14:32:16.789]</span>
+                                <span class="direction">RX:</span>
+                                <span class="data">Temperature: 25.5°C</span>
+                            </div>
+                            <div class="data-line rx">
+                                <span class="timestamp">[14:32:17.012]</span>
+                                <span class="direction">RX:</span>
+                                <span class="data">Status: OK</span>
+                            </div>
+                            <div class="data-line tx">
+                                <span class="timestamp">[14:32:18.345]</span>
+                                <span class="direction">TX:</span>
+                                <span class="data">device_info</span>
+                            </div>
+                            <div class="data-line rx">
+                                <span class="timestamp">[14:32:18.678]</span>
+                                <span class="direction">RX:</span>
+                                <span class="data">Device: STM32F4, Firmware: v1.2.3</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 数据发送区 -->
+                    <div class="send-section">
+                        <div class="section-header">
+                            <span class="section-title">📤 数据发送区</span>
+                            <div class="send-mode">
+                                <select class="mode-select">
+                                    <option>HEX</option>
+                                    <option>ASCII</option>
+                                    <option>混合</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="send-input-area">
+                            <textarea class="send-textarea" placeholder="输入命令或数据..."></textarea>
+                        </div>
+                        <div class="send-actions">
+                            <button class="btn btn-primary">发送</button>
+                            <button class="btn btn-secondary">发送新行</button>
+                            <button class="btn btn-secondary">循环发送</button>
+                            <button class="btn btn-secondary">清空</button>
+                            <button class="btn btn-secondary">保存</button>
+                        </div>
+
+                        <!-- 命令历史 -->
+                        <div class="command-history">
+                            <div class="history-title">📜 命令历史（点击快速发送）</div>
+                            <div class="history-list">
+                                <div class="history-item">device_info</div>
+                                <div class="history-item">get_status</div>
+                                <div class="history-item">reset_device</div>
+                                <div class="history-item">read_sensor</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-content" id="content-com3">
+                    <div class="receive-section">
+                        <div class="section-header">
+                            <span class="section-title">📥 数据接收区</span>
+                            <div class="section-actions">
+                                <input type="text" class="search-input" placeholder="🔍 搜索...">
+                                <select class="filter-select">
+                                    <option>全部</option>
+                                    <option>RX</option>
+                                    <option>TX</option>
+                                </select>
+                                <button class="btn-small">清空</button>
+                                <button class="btn-small">导出</button>
+                            </div>
+                        </div>
+                        <div class="receive-area">
+                            <div class="data-line rx">
+                                <span class="timestamp">[14:30:10.123]</span>
+                                <span class="direction">RX:</span>
+                                <span class="data">Waiting for connection...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="send-section">
+                        <div class="section-header">
+                            <span class="section-title">📤 数据发送区</span>
+                            <div class="send-mode">
+                                <select class="mode-select">
+                                    <option>HEX</option>
+                                    <option>ASCII</option>
+                                    <option>混合</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="send-input-area">
+                            <textarea class="send-textarea" placeholder="输入命令或数据..."></textarea>
+                        </div>
+                        <div class="send-actions">
+                            <button class="btn btn-primary">发送</button>
+                            <button class="btn btn-secondary">发送新行</button>
+                            <button class="btn btn-secondary">循环发送</button>
+                            <button class="btn btn-secondary">清空</button>
+                            <button class="btn btn-secondary">保存</button>
+                        </div>
+
+                        <div class="command-history">
+                            <div class="history-title">📜 命令历史（点击快速发送）</div>
+                            <div class="history-list">
+                                <div class="history-item">device_info</div>
+                                <div class="history-item">get_status</div>
+                                <div class="history-item">reset_device</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部面板 -->
+        <div class="bottom-panel">
+            <div class="bottom-tabs">
+                <div class="bottom-tab active" data-panel="terminal">🖥️ 终端</div>
+                <div class="bottom-tab" data-panel="logs">📋 日志</div>
+                <div class="bottom-tab" data-panel="problems">⚠️ 问题</div>
+                <div class="bottom-tab" data-panel="status">📊 设备状态</div>
+                <div class="bottom-tab-close">×</div>
+            </div>
+            <div class="bottom-content">
+                <!-- 终端内容 -->
+                <div class="bottom-panel-content active" id="bottom-terminal">
+                    <div class="terminal-content">
+                        <div class="terminal-line">PS C:\> device_info --verbose</div>
+                        <div class="terminal-line output">Device: STM32F4</div>
+                        <div class="terminal-line output">Firmware: v1.2.3</div>
+                        <div class="terminal-line output">Uptime: 2h 34m 12s</div>
+                        <div class="terminal-line output">CPU: 45%  Memory: 62%</div>
+                        <div class="terminal-line"></div>
+                        <div class="terminal-line">PS C:\> send_command 0x01 0x02 0x03</div>
+                        <div class="terminal-line output">Command sent successfully</div>
+                        <div class="terminal-line output">Response: 0x04 0x05 0x06</div>
+                        <div class="terminal-line"></div>
+                        <div class="terminal-line">PS C:\> <span class="cursor">_</span></div>
+                    </div>
+                </div>
+
+                <!-- 日志内容 -->
+                <div class="bottom-panel-content" id="bottom-logs">
+                    <div class="log-content">
+                        <div class="log-header">
+                            <input type="text" class="search-input" placeholder="🔍 搜索...">
+                            <select class="filter-select">
+                                <option>全部</option>
+                                <option>INFO</option>
+                                <option>WARN</option>
+                                <option>ERROR</option>
+                            </select>
+                            <button class="btn-small">清空</button>
+                            <button class="btn-small">导出</button>
+                        </div>
+                        <div class="log-body">
+                            <div class="log-entry info">[2025-01-05 14:32:15] [INFO]  COM1 connected</div>
+                            <div class="log-entry info">[2025-01-05 14:32:16] [INFO]  Data received: 4 bytes</div>
+                            <div class="log-entry warning">[2025-01-05 14:32:17] [WARN]  Timeout occurred</div>
+                            <div class="log-entry error">[2025-01-05 14:32:18] [ERROR] CRC check failed</div>
+                            <div class="log-entry info">[2025-01-05 14:32:19] [INFO]  Retrying...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 问题内容 -->
+                <div class="bottom-panel-content" id="bottom-problems">
+                    <div class="problems-content">
+                        <div class="problems-empty">没有检测到问题</div>
+                    </div>
+                </div>
+
+                <!-- 设备状态内容 -->
+                <div class="bottom-panel-content" id="bottom-status">
+                    <div class="status-content">
+                        <div class="status-grid">
+                            <div class="status-card">
+                                <div class="status-label">设备</div>
+                                <div class="status-value">STM32F4</div>
+                            </div>
+                            <div class="status-card">
+                                <div class="status-label">状态</div>
+                                <div class="status-value online">🟢 在线</div>
+                            </div>
+                            <div class="status-card">
+                                <div class="status-label">运行时间</div>
+                                <div class="status-value">2h 34m 12s</div>
+                            </div>
+                            <div class="status-card">
+                                <div class="status-label">CPU</div>
+                                <div class="status-value">45%</div>
+                            </div>
+                            <div class="status-card">
+                                <div class="status-label">内存</div>
+                                <div class="status-value">62%</div>
+                            </div>
+                            <div class="status-card">
+                                <div class="status-label">温度</div>
+                                <div class="status-value">25.5°C</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 状态栏 -->
+        <div class="statusbar">
+            <div class="status-left">
+                <span class="status-item connected">● COM1 (115200)</span>
+                <span class="status-item">RX: 1.2KB/s</span>
+                <span class="status-item">TX: 0.5KB/s</span>
+                <span class="status-item">UTF-8</span>
+            </div>
+            <div class="status-right">
+                <span class="status-item">v1.0.0</span>
+                <span class="status-item" id="current-time">14:32</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-* {
+﻿* {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -961,6 +961,31 @@ body {
 .status-right {
     display: flex;
     gap: 16px;
+}
+
+.serial-item.selected {
+    border-color: #0078D4;
+    box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.1);
+}
+
+.serial-item.flash,
+.serial-list.flash .serial-item {
+    animation: flash 0.6s ease;
+}
+
+.btn.is-looping {
+    background-color: #0078D4;
+    color: #FFFFFF;
+    border-color: #0078D4;
+}
+
+@keyframes flash {
+    0% {
+        box-shadow: 0 0 0 0 rgba(0, 120, 212, 0.4);
+    }
+    100% {
+        box-shadow: 0 0 0 8px rgba(0, 120, 212, 0);
+    }
 }
 
 .status-item {

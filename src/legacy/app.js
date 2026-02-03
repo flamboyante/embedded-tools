@@ -6,9 +6,17 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeSendFunctionality();
     initializeCommandHistory();
     initializeSerialList();
+    initializeReceiveActions();
+    initializeReceiveFilters();
+    initializeBottomLogActions();
+    initializeConfigButtons();
+    startSimulatedData();
 });
 
-// 活动栏切换
+const LOOP_INTERVAL_MS = 1000;
+const MAX_BUFFER_LINES = 10000;
+const loopSendTimers = new Map();
+
 function initializeActivityBar() {
     const activityItems = document.querySelectorAll('.activity-item');
     const sidebarPanels = document.querySelectorAll('.sidebar-panel');
@@ -30,42 +38,25 @@ function initializeActivityBar() {
     });
 }
 
-// 标签页切换
 function initializeTabs() {
-    const tabs = document.querySelectorAll('.tab');
-    const tabContents = document.querySelectorAll('.tab-content');
+    const tabsContainer = document.querySelector('.tabs');
+    const tabAdd = document.querySelector('.tab-add');
 
-    tabs.forEach(tab => {
-        tab.addEventListener('click', function(e) {
-            if (e.target.classList.contains('tab-close')) {
-                return;
-            }
+    if (!tabsContainer) {
+        return;
+    }
 
-            const tabId = this.getAttribute('data-tab');
-
-            tabs.forEach(t => t.classList.remove('active'));
-            this.classList.add('active');
-
-            tabContents.forEach(content => {
-                content.classList.remove('active');
-                if (content.id === 'content-' + tabId) {
-                    content.classList.add('active');
-                }
-            });
-        });
-    });
-
-    // 关闭标签页
-    document.querySelectorAll('.tab-close').forEach(closeBtn => {
-        closeBtn.addEventListener('click', function(e) {
-            e.stopPropagation();
-            const tab = this.closest('.tab');
+    tabsContainer.addEventListener('click', function(event) {
+        const closeBtn = event.target.closest('.tab-close');
+        if (closeBtn) {
+            event.stopPropagation();
+            const tab = closeBtn.closest('.tab');
             const tabId = tab.getAttribute('data-tab');
 
             if (tab.classList.contains('active')) {
-                const otherTabs = document.querySelectorAll('.tab:not([data-tab="' + tabId + '"])');
-                if (otherTabs.length > 0) {
-                    otherTabs[0].click();
+                const otherTab = Array.from(document.querySelectorAll('.tab')).find(t => t !== tab && t.classList.contains('tab'));
+                if (otherTab) {
+                    setActiveTab(otherTab.getAttribute('data-tab'));
                 }
             }
 
@@ -74,120 +65,109 @@ function initializeTabs() {
             if (content) {
                 content.remove();
             }
-        });
+            return;
+        }
+
+        const tab = event.target.closest('.tab');
+        if (!tab) {
+            return;
+        }
+
+        setActiveTab(tab.getAttribute('data-tab'));
     });
 
-    // 添加新标签页
-    document.querySelector('.tab-add').addEventListener('click', function() {
-        const newTabId = 'com' + (document.querySelectorAll('.tab').length + 1);
-        const newTab = document.createElement('div');
-        newTab.className = 'tab';
-        newTab.setAttribute('data-tab', newTabId);
-        newTab.innerHTML = `
-            <span class="tab-title">COM${document.querySelectorAll('.tab').length + 1} - 串口通信</span>
-            <span class="tab-close">×</span>
-        `;
+    if (tabAdd) {
+        tabAdd.addEventListener('click', function() {
+            const newIndex = document.querySelectorAll('.tab').length + 1;
+            const newTabId = 'com' + newIndex;
+            const newTabTitle = 'COM' + newIndex + ' - ????';
+            const newTab = createTab(newTabId, newTabTitle, 'Waiting for connection...');
+            setActiveTab(newTab.getAttribute('data-tab'));
+        });
+    }
+}
 
-        const newContent = document.createElement('div');
-        newContent.className = 'tab-content';
-        newContent.id = 'content-' + newTabId;
-        newContent.innerHTML = `
-            <div class="receive-section">
-                <div class="section-header">
-                    <span class="section-title">📥 数据接收区</span>
-                    <div class="section-actions">
-                        <input type="text" class="search-input" placeholder="🔍 搜索...">
-                        <select class="filter-select">
-                            <option>全部</option>
-                            <option>RX</option>
-                            <option>TX</option>
-                        </select>
-                        <button class="btn-small">清空</button>
-                        <button class="btn-small">导出</button>
-                    </div>
-                </div>
-                <div class="receive-area">
-                    <div class="data-line rx">
-                        <span class="timestamp">[${getCurrentTimestamp()}]</span>
-                        <span class="direction">RX:</span>
-                        <span class="data">Waiting for connection...</span>
-                    </div>
-                </div>
-            </div>
+function setActiveTab(tabId) {
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.toggle('active', tab.getAttribute('data-tab') === tabId);
+    });
 
-            <div class="send-section">
-                <div class="section-header">
-                    <span class="section-title">📤 数据发送区</span>
-                    <div class="send-mode">
-                        <select class="mode-select">
-                            <option>HEX</option>
-                            <option>ASCII</option>
-                            <option>混合</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="send-input-area">
-                    <textarea class="send-textarea" placeholder="输入命令或数据..."></textarea>
-                </div>
-                <div class="send-actions">
-                    <button class="btn btn-primary">发送</button>
-                    <button class="btn btn-secondary">发送新行</button>
-                    <button class="btn btn-secondary">循环发送</button>
-                    <button class="btn btn-secondary">清空</button>
-                    <button class="btn btn-secondary">保存</button>
-                </div>
-
-                <div class="command-history">
-                    <div class="history-title">📜 命令历史（点击快速发送）</div>
-                    <div class="history-list">
-                        <div class="history-item">device_info</div>
-                        <div class="history-item">get_status</div>
-                        <div class="history-item">reset_device</div>
-                    </div>
-                </div>
-            </div>
-        `;
-
-        document.querySelector('.tabs').insertBefore(newTab, document.querySelector('.tab-add'));
-        document.querySelector('.editor-area').appendChild(newContent);
-
-        newTab.click();
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.toggle('active', content.id === 'content-' + tabId);
     });
 }
 
-// 底部标签页切换
+function createTab(tabId, title, initialMessage) {
+    const tabsContainer = document.querySelector('.tabs');
+    const tabAdd = document.querySelector('.tab-add');
+    const editorArea = document.querySelector('.editor-area');
+
+    const newTab = document.createElement('div');
+    newTab.className = 'tab';
+    newTab.setAttribute('data-tab', tabId);
+    newTab.innerHTML = `
+        <span class="tab-title">${title}</span>
+        <span class="tab-close">?</span>
+    `;
+
+    const templateContent = document.querySelector('.tab-content');
+    const newContent = templateContent ? templateContent.cloneNode(true) : document.createElement('div');
+    newContent.className = 'tab-content';
+    newContent.id = 'content-' + tabId;
+
+    const receiveArea = newContent.querySelector('.receive-area');
+    if (receiveArea) {
+        receiveArea.innerHTML = '';
+        addDataLine(receiveArea, 'RX', initialMessage);
+    }
+
+    const duplicateReceiveId = newContent.querySelector('#receive-area');
+    if (duplicateReceiveId) {
+        duplicateReceiveId.removeAttribute('id');
+    }
+
+    if (tabsContainer && tabAdd) {
+        tabsContainer.insertBefore(newTab, tabAdd);
+    }
+    if (editorArea) {
+        editorArea.appendChild(newContent);
+    }
+
+    return newTab;
+}
+
 function initializeBottomTabs() {
-    const bottomTabs = document.querySelectorAll('.bottom-tab');
+    const bottomTabs = document.querySelector('.bottom-tabs');
     const bottomContents = document.querySelectorAll('.bottom-panel-content');
 
-    bottomTabs.forEach(tab => {
-        tab.addEventListener('click', function() {
-            if (this.classList.contains('bottom-tab-close')) {
-                return;
+    if (!bottomTabs) {
+        return;
+    }
+
+    bottomTabs.addEventListener('click', function(event) {
+        if (event.target.classList.contains('bottom-tab-close')) {
+            const bottomPanel = document.querySelector('.bottom-panel');
+            if (bottomPanel) {
+                bottomPanel.style.display = 'none';
             }
+            return;
+        }
 
-            const panelId = this.getAttribute('data-panel');
+        const tab = event.target.closest('.bottom-tab');
+        if (!tab) {
+            return;
+        }
 
-            bottomTabs.forEach(t => t.classList.remove('active'));
-            this.classList.add('active');
+        const panelId = tab.getAttribute('data-panel');
+        document.querySelectorAll('.bottom-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
 
-            bottomContents.forEach(content => {
-                content.classList.remove('active');
-                if (content.id === 'bottom-' + panelId) {
-                    content.classList.add('active');
-                }
-            });
+        bottomContents.forEach(content => {
+            content.classList.toggle('active', content.id === 'bottom-' + panelId);
         });
-    });
-
-    // 关闭底部面板
-    document.querySelector('.bottom-tab-close').addEventListener('click', function() {
-        const bottomPanel = document.querySelector('.bottom-panel');
-        bottomPanel.style.display = 'none';
     });
 }
 
-// 时间更新
 function initializeTime() {
     updateTime();
     setInterval(updateTime, 1000);
@@ -197,54 +177,419 @@ function updateTime() {
     const now = new Date();
     const timeStr = now.getHours().toString().padStart(2, '0') + ':' +
                     now.getMinutes().toString().padStart(2, '0');
-    document.getElementById('current-time').textContent = timeStr;
+    const timeElement = document.getElementById('current-time');
+    if (timeElement) {
+        timeElement.textContent = timeStr;
+    }
 }
 
-// 发送功能
 function initializeSendFunctionality() {
-    document.querySelectorAll('.send-actions .btn-primary').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const sendSection = this.closest('.send-section');
+    document.addEventListener('click', function(event) {
+        const button = event.target.closest('.send-actions .btn');
+        if (!button) {
+            return;
+        }
+
+        const sendSection = button.closest('.send-section');
+        if (!sendSection) {
+            return;
+        }
+
+        const label = button.textContent.trim();
+        if (label === '??') {
+            sendFromSection(sendSection, { appendNewline: false });
+        } else if (label === '????') {
+            sendFromSection(sendSection, { appendNewline: true });
+        } else if (label === '????' || label === '????') {
+            toggleLoopSend(sendSection, button);
+        } else if (label === '??') {
             const textarea = sendSection.querySelector('.send-textarea');
-            const data = textarea.value.trim();
-
-            if (data) {
-                const receiveArea = sendSection.closest('.tab-content').querySelector('.receive-area');
-                addDataLine(receiveArea, 'TX', data);
+            if (textarea) {
                 textarea.value = '';
-
-                setTimeout(() => {
-                    addDataLine(receiveArea, 'RX', 'Response: OK');
-                }, 500);
             }
-        });
+        } else if (label === '??') {
+            saveToHistory(sendSection);
+        }
     });
 
-    document.querySelectorAll('.send-actions .btn-secondary').forEach(btn => {
-        if (btn.textContent === '清空') {
-            btn.addEventListener('click', function() {
-                const sendSection = this.closest('.send-section');
-                const textarea = sendSection.querySelector('.send-textarea');
-                textarea.value = '';
-            });
+    document.addEventListener('keydown', function(event) {
+        const textarea = event.target.closest('.send-textarea');
+        if (!textarea) {
+            return;
+        }
+
+        if (event.ctrlKey && event.key === 'Enter') {
+            event.preventDefault();
+            const sendSection = textarea.closest('.send-section');
+            if (sendSection) {
+                sendFromSection(sendSection, { appendNewline: false });
+            }
         }
     });
 }
 
-// 添加数据行
+function sendFromSection(sendSection, options) {
+    const config = options || {};
+    const textarea = sendSection.querySelector('.send-textarea');
+    if (!textarea) {
+        return;
+    }
+
+    const rawValue = textarea.value;
+    if (!rawValue.trim()) {
+        return;
+    }
+
+    const payload = config.appendNewline ? rawValue + '
+' : rawValue;
+    const receiveArea = getReceiveArea(sendSection);
+
+    if (receiveArea) {
+        addDataLine(receiveArea, 'TX', payload);
+        setTimeout(() => {
+            addDataLine(receiveArea, 'RX', 'Response: OK');
+        }, 500);
+    }
+
+    if (!config.keepInput) {
+        textarea.value = '';
+    }
+}
+
+function toggleLoopSend(sendSection, button) {
+    if (loopSendTimers.has(sendSection)) {
+        clearInterval(loopSendTimers.get(sendSection));
+        loopSendTimers.delete(sendSection);
+        button.classList.remove('is-looping');
+        button.textContent = '????';
+        return;
+    }
+
+    const textarea = sendSection.querySelector('.send-textarea');
+    if (!textarea || !textarea.value.trim()) {
+        return;
+    }
+
+    sendFromSection(sendSection, { appendNewline: false, keepInput: true });
+    const timer = setInterval(() => {
+        sendFromSection(sendSection, { appendNewline: false, keepInput: true });
+    }, LOOP_INTERVAL_MS);
+
+    loopSendTimers.set(sendSection, timer);
+    button.classList.add('is-looping');
+    button.textContent = '????';
+}
+
+function saveToHistory(sendSection) {
+    const textarea = sendSection.querySelector('.send-textarea');
+    const historyList = sendSection.querySelector('.history-list');
+    if (!textarea || !historyList) {
+        return;
+    }
+
+    const command = textarea.value.trim();
+    if (!command) {
+        return;
+    }
+
+    const existing = Array.from(historyList.querySelectorAll('.history-item'))
+        .some(item => item.textContent === command);
+
+    if (existing) {
+        return;
+    }
+
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    item.textContent = command;
+    historyList.prepend(item);
+}
+
+function initializeCommandHistory() {
+    document.addEventListener('click', function(event) {
+        const item = event.target.closest('.history-item');
+        if (!item) {
+            return;
+        }
+
+        const sendSection = item.closest('.send-section');
+        if (!sendSection) {
+            return;
+        }
+
+        const textarea = sendSection.querySelector('.send-textarea');
+        if (textarea) {
+            textarea.value = item.textContent;
+            textarea.focus();
+        }
+    });
+}
+
+function initializeSerialList() {
+    const serialList = document.querySelector('.serial-list');
+    if (!serialList) {
+        return;
+    }
+
+    serialList.addEventListener('click', function(event) {
+        const item = event.target.closest('.serial-item');
+        if (!item) {
+            return;
+        }
+
+        selectSerialItem(item);
+
+        const serialName = item.querySelector('.serial-name')?.textContent;
+        const baudRate = item.querySelector('.serial-baud')?.textContent;
+        if (!serialName || !baudRate) {
+            return;
+        }
+
+        const tabId = serialName.toLowerCase();
+        const existingTab = document.querySelector(`.tab[data-tab="${tabId}"]`);
+        if (existingTab) {
+            setActiveTab(tabId);
+            return;
+        }
+
+        const newTab = createTab(tabId, `${serialName} - ????`, `Connected at ${baudRate} baud`);
+        setActiveTab(newTab.getAttribute('data-tab'));
+    });
+
+    const firstItem = serialList.querySelector('.serial-item');
+    if (firstItem) {
+        selectSerialItem(firstItem);
+    }
+}
+
+function selectSerialItem(item) {
+    document.querySelectorAll('.serial-item').forEach(i => i.classList.remove('selected'));
+    item.classList.add('selected');
+}
+
+function initializeReceiveActions() {
+    document.addEventListener('click', function(event) {
+        const button = event.target.closest('.receive-section .btn-small');
+        if (!button) {
+            return;
+        }
+
+        const receiveSection = button.closest('.receive-section');
+        const receiveArea = receiveSection?.querySelector('.receive-area');
+        if (!receiveArea) {
+            return;
+        }
+
+        const label = button.textContent.trim();
+        if (label === '??') {
+            receiveArea.innerHTML = '';
+        } else if (label === '??') {
+            exportReceiveArea(receiveArea);
+        }
+    });
+}
+
+function initializeReceiveFilters() {
+    document.addEventListener('input', function(event) {
+        const input = event.target.closest('.receive-section .search-input');
+        if (!input) {
+            return;
+        }
+        const section = input.closest('.receive-section');
+        if (section) {
+            applyReceiveFilter(section);
+        }
+    });
+
+    document.addEventListener('change', function(event) {
+        const select = event.target.closest('.receive-section .filter-select');
+        if (!select) {
+            return;
+        }
+        const section = select.closest('.receive-section');
+        if (section) {
+            applyReceiveFilter(section);
+        }
+    });
+}
+
+function applyReceiveFilter(section) {
+    const query = section.querySelector('.search-input')?.value.trim().toLowerCase() ?? '';
+    const filter = section.querySelector('.filter-select')?.value ?? '??';
+
+    section.querySelectorAll('.data-line').forEach(line => {
+        const isRx = line.classList.contains('rx');
+        const isTx = line.classList.contains('tx');
+        const text = line.textContent.toLowerCase();
+
+        const matchesFilter = filter === '??' || (filter === 'RX' && isRx) || (filter === 'TX' && isTx);
+        const matchesQuery = !query || text.includes(query);
+
+        line.style.display = matchesFilter && matchesQuery ? '' : 'none';
+    });
+}
+
+function initializeBottomLogActions() {
+    document.addEventListener('input', function(event) {
+        const input = event.target.closest('.log-header .search-input');
+        if (!input) {
+            return;
+        }
+        const container = input.closest('.log-content');
+        if (container) {
+            applyLogFilter(container);
+        }
+    });
+
+    document.addEventListener('change', function(event) {
+        const select = event.target.closest('.log-header .filter-select');
+        if (!select) {
+            return;
+        }
+        const container = select.closest('.log-content');
+        if (container) {
+            applyLogFilter(container);
+        }
+    });
+
+    document.addEventListener('click', function(event) {
+        const button = event.target.closest('.log-header .btn-small');
+        if (!button) {
+            return;
+        }
+
+        const label = button.textContent.trim();
+        const container = button.closest('.log-content');
+        const logBody = container?.querySelector('.log-body');
+        if (!logBody) {
+            return;
+        }
+
+        if (label === '??') {
+            logBody.innerHTML = '';
+        } else if (label === '??') {
+            exportLogArea(logBody);
+        }
+    });
+}
+
+function applyLogFilter(container) {
+    const query = container.querySelector('.search-input')?.value.trim().toLowerCase() ?? '';
+    const filter = container.querySelector('.filter-select')?.value ?? '??';
+
+    container.querySelectorAll('.log-entry').forEach(entry => {
+        const text = entry.textContent.toLowerCase();
+        const levelMatch = filter === '??' || text.includes(`[${filter.toLowerCase()}]`);
+        const queryMatch = !query || text.includes(query);
+        entry.style.display = levelMatch && queryMatch ? '' : 'none';
+    });
+}
+
+function initializeConfigButtons() {
+    const buttonGroup = document.querySelector('.panel-section .button-group');
+    if (!buttonGroup) {
+        return;
+    }
+
+    buttonGroup.addEventListener('click', function(event) {
+        const button = event.target.closest('.btn');
+        if (!button) {
+            return;
+        }
+
+        const label = button.textContent.trim();
+        const selectedItem = document.querySelector('.serial-item.selected');
+        if (!selectedItem) {
+            return;
+        }
+
+        if (label === '??') {
+            setSerialConnected(selectedItem, true);
+        } else if (label === '??') {
+            setSerialConnected(selectedItem, false);
+        } else if (label === '??') {
+            highlightSerialList();
+        } else if (label === '????') {
+            flashSerialItem(selectedItem);
+        }
+    });
+}
+
+function setSerialConnected(item, connected) {
+    item.classList.toggle('connected', connected);
+    const status = item.querySelector('.serial-status');
+    if (status) {
+        status.textContent = connected ? '? ???' : '? ???';
+        status.classList.toggle('connected', connected);
+    }
+
+    const serialName = item.querySelector('.serial-name')?.textContent ?? '';
+    const baudRate = item.querySelector('.serial-baud')?.textContent ?? '';
+    updateStatusBar(serialName, baudRate, connected);
+}
+
+function updateStatusBar(serialName, baudRate, connected) {
+    const statusItem = document.querySelector('.status-left .status-item.connected');
+    if (!statusItem) {
+        return;
+    }
+
+    if (!serialName) {
+        return;
+    }
+
+    statusItem.textContent = connected
+        ? `? ${serialName} (${baudRate})`
+        : `? ${serialName} (${baudRate})`;
+}
+
+function highlightSerialList() {
+    const list = document.querySelector('.serial-list');
+    if (!list) {
+        return;
+    }
+
+    list.classList.add('flash');
+    setTimeout(() => list.classList.remove('flash'), 600);
+}
+
+function flashSerialItem(item) {
+    item.classList.add('flash');
+    setTimeout(() => item.classList.remove('flash'), 600);
+}
+
 function addDataLine(receiveArea, direction, data) {
     const dataLine = document.createElement('div');
     dataLine.className = 'data-line ' + direction.toLowerCase();
     dataLine.innerHTML = `
         <span class="timestamp">[${getCurrentTimestamp()}]</span>
         <span class="direction">${direction}:</span>
-        <span class="data">${data}</span>
+        <span class="data">${escapeHtml(data)}</span>
     `;
     receiveArea.appendChild(dataLine);
+
+    trimReceiveArea(receiveArea);
+
+    const section = receiveArea.closest('.receive-section');
+    if (section) {
+        applyReceiveFilter(section);
+    }
+
     receiveArea.scrollTop = receiveArea.scrollHeight;
 }
 
-// 获取当前时间戳
+function trimReceiveArea(receiveArea) {
+    const lines = receiveArea.querySelectorAll('.data-line');
+    if (lines.length <= MAX_BUFFER_LINES) {
+        return;
+    }
+
+    const extra = lines.length - MAX_BUFFER_LINES;
+    for (let i = 0; i < extra; i += 1) {
+        lines[i].remove();
+    }
+}
+
 function getCurrentTimestamp() {
     const now = new Date();
     return now.getHours().toString().padStart(2, '0') + ':' +
@@ -253,125 +598,64 @@ function getCurrentTimestamp() {
            now.getMilliseconds().toString().padStart(3, '0');
 }
 
-// 命令历史
-function initializeCommandHistory() {
-    document.querySelectorAll('.history-item').forEach(item => {
-        item.addEventListener('click', function() {
-            const command = this.textContent;
-            const sendSection = this.closest('.send-section');
-            const textarea = sendSection.querySelector('.send-textarea');
-            textarea.value = command;
-        });
-    });
+function getReceiveArea(sendSection) {
+    const tabContent = sendSection.closest('.tab-content');
+    return tabContent ? tabContent.querySelector('.receive-area') : null;
 }
 
-// 串口列表点击
-function initializeSerialList() {
-    document.querySelectorAll('.serial-item').forEach(item => {
-        item.addEventListener('click', function() {
-            const serialName = this.querySelector('.serial-name').textContent;
-            const baudRate = this.querySelector('.serial-baud').textContent;
-
-            const existingTab = document.querySelector(`.tab[data-tab="${serialName.toLowerCase()}"]`);
-            if (existingTab) {
-                existingTab.click();
-            } else {
-                const newTab = document.createElement('div');
-                newTab.className = 'tab';
-                newTab.setAttribute('data-tab', serialName.toLowerCase());
-                newTab.innerHTML = `
-                    <span class="tab-title">${serialName} - 串口通信</span>
-                    <span class="tab-close">×</span>
-                `;
-
-                const newContent = document.createElement('div');
-                newContent.className = 'tab-content';
-                newContent.id = 'content-' + serialName.toLowerCase();
-                newContent.innerHTML = `
-                    <div class="receive-section">
-                        <div class="section-header">
-                            <span class="section-title">📥 数据接收区</span>
-                            <div class="section-actions">
-                                <input type="text" class="search-input" placeholder="🔍 搜索...">
-                                <select class="filter-select">
-                                    <option>全部</option>
-                                    <option>RX</option>
-                                    <option>TX</option>
-                                </select>
-                                <button class="btn-small">清空</button>
-                                <button class="btn-small">导出</button>
-                            </div>
-                        </div>
-                        <div class="receive-area">
-                            <div class="data-line rx">
-                                <span class="timestamp">[${getCurrentTimestamp()}]</span>
-                                <span class="direction">RX:</span>
-                                <span class="data">Connected at ${baudRate} baud</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="send-section">
-                        <div class="section-header">
-                            <span class="section-title">📤 数据发送区</span>
-                            <div class="send-mode">
-                                <select class="mode-select">
-                                    <option>HEX</option>
-                                    <option>ASCII</option>
-                                    <option>混合</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="send-input-area">
-                            <textarea class="send-textarea" placeholder="输入命令或数据..."></textarea>
-                        </div>
-                        <div class="send-actions">
-                            <button class="btn btn-primary">发送</button>
-                            <button class="btn btn-secondary">发送新行</button>
-                            <button class="btn btn-secondary">循环发送</button>
-                            <button class="btn btn-secondary">清空</button>
-                            <button class="btn btn-secondary">保存</button>
-                        </div>
-
-                        <div class="command-history">
-                            <div class="history-title">📜 命令历史（点击快速发送）</div>
-                            <div class="history-list">
-                                <div class="history-item">device_info</div>
-                                <div class="history-item">get_status</div>
-                                <div class="history-item">reset_device</div>
-                            </div>
-                        </div>
-                    </div>
-                `;
-
-                document.querySelector('.tabs').insertBefore(newTab, document.querySelector('.tab-add'));
-                document.querySelector('.editor-area').appendChild(newContent);
-
-                newTab.click();
-            }
-        });
+function exportReceiveArea(receiveArea) {
+    const lines = Array.from(receiveArea.querySelectorAll('.data-line')).map(line => {
+        const ts = line.querySelector('.timestamp')?.textContent ?? '';
+        const dir = line.querySelector('.direction')?.textContent ?? '';
+        const data = line.querySelector('.data')?.textContent ?? '';
+        return `${ts} ${dir} ${data}`.trim();
     });
+
+    downloadText(lines.join('\n'), `serial-log-${Date.now()}.txt`);
 }
 
-// 模拟实时数据接收
-function simulateDataReceiving() {
-    const receiveAreas = document.querySelectorAll('.receive-area.active');
-    receiveAreas.forEach(area => {
-        const messages = [
-            'Temperature: 25.5°C',
-            'Humidity: 60%',
-            'Voltage: 3.3V',
-            'Current: 120mA',
-            'Status: OK',
-            '0x01 0x02 0x03 0x04 0x05'
-        ];
-
-        setInterval(() => {
-            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
-            addDataLine(area, 'RX', randomMessage);
-        }, 3000);
-    });
+function exportLogArea(logBody) {
+    const lines = Array.from(logBody.querySelectorAll('.log-entry')).map(entry => entry.textContent);
+    downloadText(lines.join('\n'), `app-log-${Date.now()}.txt`);
 }
 
-// 启动模拟数据接收
-setTimeout(simulateDataReceiving, 2000);
+function downloadText(content, filename) {
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+}
+
+function escapeHtml(value) {
+    const div = document.createElement('div');
+    div.textContent = value;
+    return div.innerHTML;
+}
+
+function startSimulatedData() {
+    const messages = [
+        'Temperature: 25.5?C',
+        'Humidity: 60%',
+        'Voltage: 3.3V',
+        'Current: 120mA',
+        'Status: OK',
+        '0x01 0x02 0x03 0x04 0x05'
+    ];
+
+    setInterval(() => {
+        const receiveArea = document.querySelector('.tab-content.active .receive-area');
+        if (!receiveArea) {
+            return;
+        }
+
+        const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+        addDataLine(receiveArea, 'RX', randomMessage);
+    }, 3000);
+}
