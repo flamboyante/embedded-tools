@@ -1,0 +1,19 @@
+﻿# Rust
+/target/
+
+# Tauri
+/src-tauri/target/
+
+# Node
+/node_modules/
+/.pnpm-store/
+
+# Vite/Build
+/dist/
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
