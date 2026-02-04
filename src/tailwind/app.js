@@ -16,6 +16,106 @@ document.addEventListener('DOMContentLoaded', function() {
 const LOOP_INTERVAL_MS = 1000;
 const MAX_BUFFER_LINES = 10000;
 const loopSendTimers = new Map();
+const tauriInvoke = window.__TAURI__?.core?.invoke || window.__TAURI__?.tauri?.invoke;
+const portHandles = new Map();
+
+function invokeCommand(command, payload) {
+    if (!tauriInvoke) {
+        return Promise.resolve(null);
+    }
+    return tauriInvoke(command, payload);
+}
+
+function getSelectedPortName(item) {
+    const selected = item || document.querySelector('.serial-item.selected');
+    return selected?.querySelector('.serial-name')?.textContent ?? '';
+}
+
+function getPortParams() {
+    const configSection = document.querySelector('.panel-section .config-grid');
+    if (!configSection) {
+        return {
+            baud_rate: 115200,
+            data_bits: 8,
+            stop_bits: 1.0,
+            parity: 'None',
+            flow_control: 'None',
+            read_timeout_ms: 200
+        };
+    }
+
+    const selects = configSection.querySelectorAll('select');
+    const inputs = configSection.querySelectorAll('input');
+
+    const baudRate = parseInt(selects[0]?.value ?? '115200', 10);
+    const dataBits = parseInt(selects[1]?.value ?? '8', 10);
+    const stopBits = parseFloat(selects[2]?.value ?? '1');
+    const parity = selects[3]?.value ?? 'None';
+    const flowControl = selects[4]?.value ?? 'None';
+    const timeout = parseInt(inputs[0]?.value ?? '200', 10);
+
+    return {
+        baud_rate: Number.isNaN(baudRate) ? 115200 : baudRate,
+        data_bits: Number.isNaN(dataBits) ? 8 : dataBits,
+        stop_bits: Number.isNaN(stopBits) ? 1.0 : stopBits,
+        parity,
+        flow_control: flowControl,
+        read_timeout_ms: Number.isNaN(timeout) ? 200 : timeout
+    };
+}
+
+async function openSelectedPort(selectedItem) {
+    const port = getSelectedPortName(selectedItem);
+    if (!port || !tauriInvoke) {
+        return false;
+    }
+
+    try {
+        const response = await invokeCommand('open_port', { port, params: getPortParams() });
+        if (response?.handle) {
+            portHandles.set(port, response.handle);
+            return true;
+        }
+    } catch (error) {
+        console.warn('open_port failed', error);
+    }
+
+    return false;
+}
+
+async function closeSelectedPort(selectedItem) {
+    const port = getSelectedPortName(selectedItem);
+    if (!port || !tauriInvoke) {
+        return false;
+    }
+
+    const handle = portHandles.get(port) || port;
+    try {
+        await invokeCommand('close_port', { handle });
+        portHandles.delete(port);
+        return true;
+    } catch (error) {
+        console.warn('close_port failed', error);
+    }
+
+    return false;
+}
+
+function sendToBackend(payload) {
+    if (!tauriInvoke) {
+        return;
+    }
+
+    const port = getSelectedPortName();
+    const handle = portHandles.get(port);
+    if (!handle) {
+        return;
+    }
+
+    invokeCommand('write_data', { handle, data: payload }).catch(error => {
+        console.warn('write_data failed', error);
+    });
+}
 
 function initializeActivityBar() {
     const activityItems = document.querySelectorAll('.activity-item');
@@ -249,6 +349,8 @@ function sendFromSection(sendSection, options) {
             addDataLine(receiveArea, 'RX', 'Response: OK');
         }, 500);
     }
+
+    sendToBackend(payload);
 
     if (!config.keepInput) {
         textarea.value = '';
@@ -490,7 +592,7 @@ function initializeConfigButtons() {
         return;
     }
 
-    buttonGroup.addEventListener('click', function(event) {
+    buttonGroup.addEventListener('click', async function(event) {
         const button = event.target.closest('.btn');
         if (!button) {
             return;

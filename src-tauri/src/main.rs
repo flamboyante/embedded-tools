@@ -1,8 +1,16 @@
 ﻿#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod serial;
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![])
+        .manage(serial::SerialState::new())
+        .invoke_handler(tauri::generate_handler![
+            serial::list_ports,
+            serial::open_port,
+            serial::close_port,
+            serial::write_data
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
