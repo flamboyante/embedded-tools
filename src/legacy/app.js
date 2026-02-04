@@ -80,7 +80,7 @@ function initializeTabs() {
         tabAdd.addEventListener('click', function() {
             const newIndex = document.querySelectorAll('.tab').length + 1;
             const newTabId = 'com' + newIndex;
-            const newTabTitle = 'COM' + newIndex + ' - ????';
+            const newTabTitle = 'COM' + newIndex + ' - 串口通信';
             const newTab = createTab(newTabId, newTabTitle, 'Waiting for connection...');
             setActiveTab(newTab.getAttribute('data-tab'));
         });
@@ -107,7 +107,7 @@ function createTab(tabId, title, initialMessage) {
     newTab.setAttribute('data-tab', tabId);
     newTab.innerHTML = `
         <span class="tab-title">${title}</span>
-        <span class="tab-close">?</span>
+        <span class="tab-close">×</span>
     `;
 
     const templateContent = document.querySelector('.tab-content');
@@ -196,18 +196,18 @@ function initializeSendFunctionality() {
         }
 
         const label = button.textContent.trim();
-        if (label === '??') {
+        if (label === '发送') {
             sendFromSection(sendSection, { appendNewline: false });
-        } else if (label === '????') {
+        } else if (label === '发送新行') {
             sendFromSection(sendSection, { appendNewline: true });
-        } else if (label === '????' || label === '????') {
+        } else if (label === '循环发送' || label === '停止循环') {
             toggleLoopSend(sendSection, button);
-        } else if (label === '??') {
+        } else if (label === '清空') {
             const textarea = sendSection.querySelector('.send-textarea');
             if (textarea) {
                 textarea.value = '';
             }
-        } else if (label === '??') {
+        } else if (label === '保存') {
             saveToHistory(sendSection);
         }
     });
@@ -240,8 +240,7 @@ function sendFromSection(sendSection, options) {
         return;
     }
 
-    const payload = config.appendNewline ? rawValue + '
-' : rawValue;
+    const payload = config.appendNewline ? rawValue + '\n' : rawValue;
     const receiveArea = getReceiveArea(sendSection);
 
     if (receiveArea) {
@@ -261,7 +260,7 @@ function toggleLoopSend(sendSection, button) {
         clearInterval(loopSendTimers.get(sendSection));
         loopSendTimers.delete(sendSection);
         button.classList.remove('is-looping');
-        button.textContent = '????';
+        button.textContent = '循环发送';
         return;
     }
 
@@ -277,7 +276,7 @@ function toggleLoopSend(sendSection, button) {
 
     loopSendTimers.set(sendSection, timer);
     button.classList.add('is-looping');
-    button.textContent = '????';
+    button.textContent = '停止循环';
 }
 
 function saveToHistory(sendSection) {
@@ -352,7 +351,7 @@ function initializeSerialList() {
             return;
         }
 
-        const newTab = createTab(tabId, `${serialName} - ????`, `Connected at ${baudRate} baud`);
+        const newTab = createTab(tabId, `${serialName} - 串口通信`, `Connected at ${baudRate} baud`);
         setActiveTab(newTab.getAttribute('data-tab'));
     });
 
@@ -381,9 +380,9 @@ function initializeReceiveActions() {
         }
 
         const label = button.textContent.trim();
-        if (label === '??') {
+        if (label === '清空') {
             receiveArea.innerHTML = '';
-        } else if (label === '??') {
+        } else if (label === '导出') {
             exportReceiveArea(receiveArea);
         }
     });
@@ -415,14 +414,14 @@ function initializeReceiveFilters() {
 
 function applyReceiveFilter(section) {
     const query = section.querySelector('.search-input')?.value.trim().toLowerCase() ?? '';
-    const filter = section.querySelector('.filter-select')?.value ?? '??';
+    const filter = section.querySelector('.filter-select')?.value ?? '全部';
 
     section.querySelectorAll('.data-line').forEach(line => {
         const isRx = line.classList.contains('rx');
         const isTx = line.classList.contains('tx');
         const text = line.textContent.toLowerCase();
 
-        const matchesFilter = filter === '??' || (filter === 'RX' && isRx) || (filter === 'TX' && isTx);
+        const matchesFilter = filter === '全部' || (filter === 'RX' && isRx) || (filter === 'TX' && isTx);
         const matchesQuery = !query || text.includes(query);
 
         line.style.display = matchesFilter && matchesQuery ? '' : 'none';
@@ -465,9 +464,9 @@ function initializeBottomLogActions() {
             return;
         }
 
-        if (label === '??') {
+        if (label === '清空') {
             logBody.innerHTML = '';
-        } else if (label === '??') {
+        } else if (label === '导出') {
             exportLogArea(logBody);
         }
     });
@@ -475,11 +474,11 @@ function initializeBottomLogActions() {
 
 function applyLogFilter(container) {
     const query = container.querySelector('.search-input')?.value.trim().toLowerCase() ?? '';
-    const filter = container.querySelector('.filter-select')?.value ?? '??';
+    const filter = container.querySelector('.filter-select')?.value ?? '全部';
 
     container.querySelectorAll('.log-entry').forEach(entry => {
         const text = entry.textContent.toLowerCase();
-        const levelMatch = filter === '??' || text.includes(`[${filter.toLowerCase()}]`);
+        const levelMatch = filter === '全部' || text.includes(`[${filter.toLowerCase()}]`);
         const queryMatch = !query || text.includes(query);
         entry.style.display = levelMatch && queryMatch ? '' : 'none';
     });
@@ -503,13 +502,13 @@ function initializeConfigButtons() {
             return;
         }
 
-        if (label === '??') {
+        if (label === '连接') {
             setSerialConnected(selectedItem, true);
-        } else if (label === '??') {
+        } else if (label === '断开') {
             setSerialConnected(selectedItem, false);
-        } else if (label === '??') {
+        } else if (label === '刷新') {
             highlightSerialList();
-        } else if (label === '????') {
+        } else if (label === '保存配置') {
             flashSerialItem(selectedItem);
         }
     });
@@ -519,7 +518,7 @@ function setSerialConnected(item, connected) {
     item.classList.toggle('connected', connected);
     const status = item.querySelector('.serial-status');
     if (status) {
-        status.textContent = connected ? '? ???' : '? ???';
+        status.textContent = connected ? '● 已连接' : '○ 未连接';
         status.classList.toggle('connected', connected);
     }
 
@@ -539,8 +538,8 @@ function updateStatusBar(serialName, baudRate, connected) {
     }
 
     statusItem.textContent = connected
-        ? `? ${serialName} (${baudRate})`
-        : `? ${serialName} (${baudRate})`;
+        ? `● ${serialName} (${baudRate})`
+        : `○ ${serialName} (${baudRate})`;
 }
 
 function highlightSerialList() {
@@ -641,7 +640,7 @@ function escapeHtml(value) {
 
 function startSimulatedData() {
     const messages = [
-        'Temperature: 25.5?C',
+        'Temperature: 25.5°C',
         'Humidity: 60%',
         'Voltage: 3.3V',
         'Current: 120mA',
