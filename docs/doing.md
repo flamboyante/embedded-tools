@@ -12,7 +12,7 @@
 | 串口参数配置 | 必要 | 进行中(基础映射完成/保存配置已接通) | 波特率/校验等生效 | Rust + serialport | 参数映射(已完成)/保存配置(已接通)/运行时调参 | `src-tauri/src/serial/mod.rs` |
 | 读线程与事件推送 | 必要 | 已完成(基础) | 接收区实时刷新，状态栏更新 | Rust emit + JS listener | 后台读(已完成)/`serial-data` 事件(已完成) | `src-tauri/src/serial/mod.rs` |
 | 收发显示与编码 | 必要 | 进行中(接收显示已接通/发送编码基础) | HEX/ASCII 切换、时间戳 | JS | 接收显示(HEX/ASCII 切换)/发送编码(已接通)/时间戳 | `src/legacy/app.js` |
-| 发送历史与定时发送 | 必要 | 进行中(历史持久化/状态同步基础) | 发送历史可复用，定时发送可开关 | JS | 历史存储(已完成)/定时发送 | `src/legacy/app.js` |
+| 发送历史与定时发送 | 必要 | 已完成(基础) | 发送历史可复用，定时发送可开关 | JS | 历史存储(已完成)/定时发送(已完成) | `src/legacy/app.js` |
 | 接收区环形缓存 | 必要 | 已完成(丢弃标记) | 超过 1 万行自动丢旧 | JS | 环形缓冲策略/丢弃标记 | `src/legacy/app.js` |
 | 日志导出 | 必要 | 进行中(落盘已接通) | 导出 txt/csv | Rust + JS | 后端落盘/前端触发 | `src-tauri/src/storage.rs`, `src/legacy/app.js` |
 | 指令列表/宏 | 拓展 | 未完成 | 指令快速发送 | JS | 指令集管理 | `src/legacy/app.js` |
