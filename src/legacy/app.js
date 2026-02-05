@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeTime();
     initializeSendFunctionality();
     initializeCommandHistory();
+    document.querySelectorAll('.send-section').forEach(loadHistoryFromStorage);
     initializeSerialList();
     initializeReceiveActions();
     initializeReceiveFilters();
@@ -18,6 +19,7 @@ document.addEventListener('DOMContentLoaded', function() {
 const LOOP_INTERVAL_MS = 1000;
 const MAX_BUFFER_LINES = 10000;
 const loopSendTimers = new Map();
+const HISTORY_STORAGE_PREFIX = "serial-history-";
 const tauriInvoke = window.__TAURI__?.core?.invoke || window.__TAURI__?.tauri?.invoke;
 const portHandles = new Map();
 function initializeSerialEvents() {
@@ -267,6 +269,7 @@ function createTab(tabId, title, initialMessage) {
     if (editorArea) {
         editorArea.appendChild(newContent);
     }
+    loadHistoryFromStorage(newContent.querySelector('.send-section'));
 
     return newTab;
 }
@@ -439,6 +442,7 @@ function saveToHistory(sendSection) {
     item.className = 'history-item';
     item.textContent = command;
     historyList.prepend(item);
+    persistHistory(sendSection);
 }
 
 function initializeCommandHistory() {
@@ -748,12 +752,12 @@ function exportReceiveArea(receiveArea) {
         return `${ts} ${dir} ${data}`.trim();
     });
 
-    downloadText(lines.join('\n'), `serial-log-${Date.now()}.txt`);
+    exportTextToFile(lines.join('\n'), `serial-log-${Date.now()}.txt`);
 }
 
 function exportLogArea(logBody) {
     const lines = Array.from(logBody.querySelectorAll('.log-entry')).map(entry => entry.textContent);
-    downloadText(lines.join('\n'), `app-log-${Date.now()}.txt`);
+    exportTextToFile(lines.join('\n'), `app-log-${Date.now()}.txt`);
 }
 
 function downloadText(content, filename) {
@@ -902,4 +906,82 @@ function formatReceivedPayload(payload) {
         return payload?.data_hex ?? '';
     }
     return payload?.data_ascii ?? payload?.data_hex ?? '';
+}
+
+function getHistoryStorageKey(sendSection) {
+    const tabContent = sendSection?.closest('.tab-content');
+    const tabId = tabContent?.id ?? 'default';
+    return `${HISTORY_STORAGE_PREFIX}${tabId}`;
+}
+
+function loadHistoryFromStorage(sendSection) {
+    if (!sendSection || !window.localStorage) {
+        return;
+    }
+
+    const key = getHistoryStorageKey(sendSection);
+    const stored = window.localStorage.getItem(key);
+    if (!stored) {
+        return;
+    }
+
+    let items;
+    try {
+        items = JSON.parse(stored);
+    } catch (error) {
+        return;
+    }
+
+    if (!Array.isArray(items)) {
+        return;
+    }
+
+    const historyList = sendSection.querySelector('.history-list');
+    if (!historyList) {
+        return;
+    }
+
+    historyList.innerHTML = '';
+    items.forEach(command => {
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.textContent = command;
+        historyList.appendChild(item);
+    });
+}
+
+function persistHistory(sendSection) {
+    if (!sendSection || !window.localStorage) {
+        return;
+    }
+
+    const historyList = sendSection.querySelector('.history-list');
+    if (!historyList) {
+        return;
+    }
+
+    const items = Array.from(historyList.querySelectorAll('.history-item'))
+        .map(item => item.textContent)
+        .filter(Boolean);
+    window.localStorage.setItem(getHistoryStorageKey(sendSection), JSON.stringify(items));
+}
+
+function exportTextToFile(content, filename) {
+    if (tauriInvoke) {
+        return invokeCommand('export_log', { content, filename })
+            .then(response => {
+                if (response?.path) {
+                    console.info('log saved to', response.path);
+                }
+                return true;
+            })
+            .catch(error => {
+                console.warn('export_log failed', error);
+                downloadText(content, filename);
+                return false;
+            });
+    }
+
+    downloadText(content, filename);
+    return Promise.resolve(true);
 }

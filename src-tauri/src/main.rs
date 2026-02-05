@@ -3,6 +3,7 @@
 mod serial;
 mod plugins;
 mod automation;
+mod storage;
 
 fn main() {
     tauri::Builder::default()
@@ -13,7 +14,8 @@ fn main() {
             serial::close_port,
             serial::write_data,
             serial::set_port_params,
-            serial::crc_calc
+            serial::crc_calc,
+            storage::export_log
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
