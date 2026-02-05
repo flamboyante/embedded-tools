@@ -78,6 +78,12 @@ pub struct WriteRequest {
     pub encoding: Option<String>,
 }
 
+#[derive(Clone, Debug, Deserialize)]
+pub struct SetParamsRequest {
+    pub handle: String,
+    pub params: PortParams,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct WriteResponse {
     pub bytes_written: usize,
@@ -343,6 +349,45 @@ fn decode_hex(data: &str) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+fn apply_port_params(
+    port: &mut dyn serialport::SerialPort,
+    params: &PortParams,
+) -> Result<(), String> {
+    port.set_baud_rate(params.baud_rate)
+        .map_err(|error| error.to_string())?;
+    port.set_data_bits(map_data_bits(params.data_bits)?)
+        .map_err(|error| error.to_string())?;
+    port.set_stop_bits(map_stop_bits(params.stop_bits)?)
+        .map_err(|error| error.to_string())?;
+    port.set_parity(map_parity(&params.parity)?)
+        .map_err(|error| error.to_string())?;
+    port.set_flow_control(map_flow_control(&params.flow_control)?)
+        .map_err(|error| error.to_string())?;
+    port.set_timeout(Duration::from_millis(params.read_timeout_ms))
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+fn set_port_params_inner(state: &SerialState, request: SetParamsRequest) -> Result<(), String> {
+    let mut ports = state
+        .ports
+        .lock()
+        .map_err(|_| "serial state poisoned".to_string())?;
+
+    let port_info = ports
+        .get_mut(&request.handle)
+        .ok_or_else(|| "port not open".to_string())?;
+
+    let mut port_guard = port_info
+        .port
+        .lock()
+        .map_err(|_| "serial port poisoned".to_string())?;
+    apply_port_params(port_guard.as_mut(), &request.params)?;
+    port_info.params = request.params;
+
+    Ok(())
+}
+
 #[derive(Clone, Debug, Serialize)]
 struct SerialDataEvent {
     port: String,
@@ -353,6 +398,11 @@ struct SerialDataEvent {
 #[tauri::command]
 pub fn write_data(state: State<'_, SerialState>, request: WriteRequest) -> Result<WriteResponse, String> {
     write_data_inner(&state, request)
+}
+
+#[tauri::command]
+pub fn set_port_params(state: State<'_, SerialState>, request: SetParamsRequest) -> Result<(), String> {
+    set_port_params_inner(&state, request)
 }
 
 #[cfg(test)]
@@ -375,6 +425,21 @@ mod tests {
             },
         )
         .expect_err("write_data should fail");
+
+        assert!(err.contains("not open"));
+    }
+
+    #[test]
+    fn set_params_requires_open_port() {
+        let state = state();
+        let err = set_port_params_inner(
+            &state,
+            SetParamsRequest {
+                handle: "COM4".to_string(),
+                params: PortParams::default(),
+            },
+        )
+        .expect_err("set_port_params should fail");
 
         assert!(err.contains("not open"));
     }

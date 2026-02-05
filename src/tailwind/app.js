@@ -878,3 +878,20 @@ function formatTimestampMs(timestampMs) {
     const millis = date.getMilliseconds().toString().padStart(3, '0');
     return `${hours}:${minutes}:${seconds}.${millis}`;
 }
+
+async function savePortParams(selectedItem) {
+    const port = getSelectedPortName(selectedItem);
+    if (!port || !tauriInvoke) {
+        return false;
+    }
+
+    const handle = portHandles.get(port) || port;
+    try {
+        await invokeCommand('set_port_params', { handle, params: getPortParams() });
+        return true;
+    } catch (error) {
+        console.warn('set_port_params failed', error);
+    }
+
+    return false;
+}

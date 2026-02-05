@@ -9,9 +9,9 @@
 | Tailwind 版本界面与构建 | 拓展 | 已完成 | 构建后可打开 Tailwind 版 UI | Tailwind CSS CLI | 双皮肤对比、样式构建 | `src/tailwind/index.html`, `src/tailwind/input.css` |
 | 前后端命令桥接（invoke） | 必要 | 已完成(基础) | 点击“连接/发送”等触发 Rust 命令 | Rust + Tauri JS API | `list_ports/open/close/write` 等命令 | `src-tauri/src/main.rs`, `src/legacy/app.js` |
 | 串口核心能力 | 必要 | 进行中(扫描/打开/关闭/写入完成) | 真实设备通信、数据收发 | Rust + serialport | 扫描/打开/关闭/写入(已完成)/多串口 | `src-tauri/src/serial/mod.rs` |
-| 串口参数配置 | 必要 | 进行中(基础映射完成) | 波特率/校验等生效 | Rust + serialport | 参数映射(已完成)/运行时调参 | `src-tauri/src/serial/mod.rs` |
+| 串口参数配置 | 必要 | 进行中(基础映射完成/保存配置已接通) | 波特率/校验等生效 | Rust + serialport | 参数映射(已完成)/保存配置(已接通)/运行时调参 | `src-tauri/src/serial/mod.rs` |
 | 读线程与事件推送 | 必要 | 已完成(基础) | 接收区实时刷新，状态栏更新 | Rust emit + JS listener | 后台读(已完成)/`serial-data` 事件(已完成) | `src-tauri/src/serial/mod.rs` |
-| 收发显示与编码 | 必要 | 进行中(接收显示已接通) | HEX/ASCII 切换、时间戳 | JS | 接收显示(已接通)/编码切换/时间戳 | `src/legacy/app.js` |
+| 收发显示与编码 | 必要 | 进行中(接收显示已接通/发送编码基础) | HEX/ASCII 切换、时间戳 | JS | 接收显示(已接通)/发送编码(已接通)/时间戳 | `src/legacy/app.js` |
 | 发送历史与定时发送 | 必要 | 未完成 | 发送历史可复用，定时发送可开关 | JS | 定时器、历史缓存 | `src/legacy/app.js` |
 | 接收区环形缓存 | 必要 | 未完成 | 超过 1 万行自动丢旧 | JS | 环形缓冲策略 | `src/legacy/app.js` |
 | 日志导出 | 必要 | 未完成 | 导出 txt/csv | JS | 按端口分文件 | `src/legacy/app.js` |
