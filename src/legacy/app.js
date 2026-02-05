@@ -729,6 +729,12 @@ function trimReceiveArea(receiveArea) {
     for (let i = 0; i < extra; i += 1) {
         lines[i].remove();
     }
+
+    const current = parseInt(receiveArea.dataset.trimmedCount ?? '0', 10);
+    const trimmedCount = Number.isNaN(current) ? extra : current + extra;
+    receiveArea.dataset.trimmedCount = trimmedCount.toString();
+    const section = receiveArea.closest('.receive-section');
+    updateTrimIndicator(section, trimmedCount);
 }
 
 function getCurrentTimestamp() {
@@ -984,4 +990,24 @@ function exportTextToFile(content, filename) {
 
     downloadText(content, filename);
     return Promise.resolve(true);
+}
+
+function updateTrimIndicator(section, count) {
+    if (!section) {
+        return;
+    }
+    const header = section.querySelector('.section-header');
+    if (!header) {
+        return;
+    }
+    let indicator = header.querySelector('.trim-indicator');
+    if (!indicator) {
+        indicator = document.createElement('span');
+        indicator.className = 'trim-indicator';
+        indicator.style.marginLeft = '8px';
+        indicator.style.fontSize = '11px';
+        indicator.style.color = '#A80000';
+        header.appendChild(indicator);
+    }
+    indicator.textContent = `??: ${count}`;
 }
