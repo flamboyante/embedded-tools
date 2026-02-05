@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeReceiveFilters();
     initializeBottomLogActions();
     initializeConfigButtons();
+    initializeSerialEvents();
     startSimulatedData();
 });
 
@@ -18,6 +19,38 @@ const MAX_BUFFER_LINES = 10000;
 const loopSendTimers = new Map();
 const tauriInvoke = window.__TAURI__?.core?.invoke || window.__TAURI__?.tauri?.invoke;
 const portHandles = new Map();
+function initializeSerialEvents() {
+    const listen = window.__TAURI__?.event?.listen;
+    if (!listen) {
+        return;
+    }
+
+    listen('serial-data', event => {
+        const payload = event?.payload;
+        if (!payload) {
+            return;
+        }
+
+        const receiveArea = getReceiveAreaForPort(payload.port);
+        if (receiveArea) {
+            addDataLine(receiveArea, 'RX', payload.data_hex ?? '');
+        }
+    });
+}
+
+function getReceiveAreaForPort(portName) {
+    if (!portName) {
+        return document.querySelector('.tab-content.active .receive-area');
+    }
+
+    const tabId = portName.toLowerCase();
+    const content = document.getElementById('content-' + tabId);
+    if (content) {
+        return content.querySelector('.receive-area');
+    }
+
+    return document.querySelector('.tab-content.active .receive-area');
+}
 
 function invokeCommand(command, payload) {
     if (!tauriInvoke) {

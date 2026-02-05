@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::io::Write;
-use std::sync::Mutex;
-use std::time::Duration;
-use tauri::State;
+use std::io::{Read, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, State};
 
 #[derive(Clone, Debug, Serialize)]
 pub struct PortSummary {
@@ -38,7 +40,9 @@ impl Default for PortParams {
 
 struct PortInfo {
     params: PortParams,
-    port: Box<dyn serialport::SerialPort>,
+    port: Arc<Mutex<Box<dyn serialport::SerialPort>>>,
+    stop_flag: Arc<AtomicBool>,
+    reader: Option<thread::JoinHandle<()>>,
 }
 
 #[derive(Default)]
@@ -117,52 +121,29 @@ fn summarize_port(info: &serialport::SerialPortInfo) -> PortSummary {
     }
 }
 
-fn open_port_inner(state: &SerialState, request: OpenPortRequest) -> Result<OpenPortResponse, String> {
-    let mut ports = state
-        .ports
-        .lock()
-        .map_err(|_| "serial state poisoned".to_string())?;
-
-    if ports.contains_key(&request.port) {
-        return Err("port already open".to_string());
-    }
-
-    let params = request.params;
-    let port = serialport::new(&request.port, params.baud_rate)
-        .data_bits(map_data_bits(params.data_bits)?)
-        .stop_bits(map_stop_bits(params.stop_bits)?)
-        .parity(map_parity(&params.parity)?)
-        .flow_control(map_flow_control(&params.flow_control)?)
-        .timeout(Duration::from_millis(params.read_timeout_ms))
-        .open()
-        .map_err(|error| error.to_string())?;
-
-    ports.insert(
-        request.port.clone(),
-        PortInfo {
-            params,
-            port,
-        },
-    );
-
-    Ok(OpenPortResponse {
-        handle: request.port,
-    })
-}
-
 #[tauri::command]
-pub fn open_port(state: State<'_, SerialState>, request: OpenPortRequest) -> Result<OpenPortResponse, String> {
-    open_port_inner(&state, request)
+pub fn open_port(
+    state: State<'_, SerialState>,
+    request: OpenPortRequest,
+    app: AppHandle,
+) -> Result<OpenPortResponse, String> {
+    open_port_inner(&state, request, app)
 }
 
 fn close_port_inner(state: &SerialState, handle: String) -> Result<(), String> {
-    let mut ports = state
-        .ports
-        .lock()
-        .map_err(|_| "serial state poisoned".to_string())?;
+    let info = {
+        let mut ports = state
+            .ports
+            .lock()
+            .map_err(|_| "serial state poisoned".to_string())?;
 
-    if ports.remove(&handle).is_none() {
-        return Err("port not open".to_string());
+        ports.remove(&handle)
+    };
+
+    let mut info = info.ok_or_else(|| "port not open".to_string())?;
+    info.stop_flag.store(true, Ordering::SeqCst);
+    if let Some(reader) = info.reader.take() {
+        let _ = reader.join();
     }
 
     Ok(())
@@ -185,6 +166,8 @@ fn write_data_inner(state: &SerialState, request: WriteRequest) -> Result<WriteR
 
     port_info
         .port
+        .lock()
+        .map_err(|_| "serial port poisoned".to_string())?
         .write_all(request.data.as_bytes())
         .map_err(|error| error.to_string())?;
 
@@ -229,6 +212,109 @@ fn map_flow_control(flow_control: &str) -> Result<serialport::FlowControl, Strin
         "xon/xoff" | "xonxoff" => Ok(serialport::FlowControl::Software),
         _ => Err(format!("unsupported flow control: {}", flow_control)),
     }
+}
+
+fn open_port_inner(
+    state: &SerialState,
+    request: OpenPortRequest,
+    app: AppHandle,
+) -> Result<OpenPortResponse, String> {
+    let mut ports = state
+        .ports
+        .lock()
+        .map_err(|_| "serial state poisoned".to_string())?;
+
+    if ports.contains_key(&request.port) {
+        return Err("port already open".to_string());
+    }
+
+    let params = request.params;
+    let port = serialport::new(&request.port, params.baud_rate)
+        .data_bits(map_data_bits(params.data_bits)?)
+        .stop_bits(map_stop_bits(params.stop_bits)?)
+        .parity(map_parity(&params.parity)?)
+        .flow_control(map_flow_control(&params.flow_control)?)
+        .timeout(Duration::from_millis(params.read_timeout_ms))
+        .open()
+        .map_err(|error| error.to_string())?;
+
+    let port = Arc::new(Mutex::new(port));
+    let stop_flag = Arc::new(AtomicBool::new(false));
+    let reader = start_reader(request.port.clone(), port.clone(), stop_flag.clone(), app);
+
+    ports.insert(
+        request.port.clone(),
+        PortInfo {
+            params,
+            port,
+            stop_flag,
+            reader: Some(reader),
+        },
+    );
+
+    Ok(OpenPortResponse {
+        handle: request.port,
+    })
+}
+
+fn start_reader(
+    port_name: String,
+    port: Arc<Mutex<Box<dyn serialport::SerialPort>>>,
+    stop_flag: Arc<AtomicBool>,
+    app: AppHandle,
+) -> thread::JoinHandle<()> {
+    thread::spawn(move || {
+        let mut buffer = [0u8; 1024];
+        while !stop_flag.load(Ordering::SeqCst) {
+            let bytes_read = {
+                let mut port_guard = match port.lock() {
+                    Ok(guard) => guard,
+                    Err(_) => break,
+                };
+                match port_guard.read(&mut buffer) {
+                    Ok(count) => count,
+                    Err(error) if error.kind() == std::io::ErrorKind::TimedOut => 0,
+                    Err(_) => break,
+                }
+            };
+
+            if bytes_read > 0 {
+                let payload = SerialDataEvent {
+                    port: port_name.clone(),
+                    timestamp_ms: current_timestamp_ms(),
+                    data_hex: bytes_to_hex(&buffer[..bytes_read]),
+                };
+                let _ = app.emit("serial-data", payload);
+            }
+        }
+    })
+}
+
+fn current_timestamp_ms() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis())
+        .unwrap_or(0)
+}
+
+fn bytes_to_hex(data: &[u8]) -> String {
+    const LUT: &[u8; 16] = b"0123456789ABCDEF";
+    let mut output = String::with_capacity(data.len() * 3);
+    for (index, byte) in data.iter().enumerate() {
+        if index > 0 {
+            output.push(' ');
+        }
+        output.push(LUT[(byte >> 4) as usize] as char);
+        output.push(LUT[(byte & 0x0F) as usize] as char);
+    }
+    output
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct SerialDataEvent {
+    port: String,
+    timestamp_ms: u128,
+    data_hex: String,
 }
 
 #[tauri::command]
@@ -327,5 +413,11 @@ mod tests {
         assert!(summary.description.is_none());
         assert!(summary.vid.is_none());
         assert!(summary.pid.is_none());
+    }
+
+    #[test]
+    fn bytes_to_hex_formats() {
+        let data = [0x01, 0xAB, 0x00];
+        assert_eq!(bytes_to_hex(&data), "01 AB 00");
     }
 }
