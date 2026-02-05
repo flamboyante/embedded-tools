@@ -296,6 +296,7 @@ fn start_reader(
                     port: port_name.clone(),
                     timestamp_ms: current_timestamp_ms(),
                     data_hex: bytes_to_hex(&buffer[..bytes_read]),
+                    data_ascii: String::from_utf8_lossy(&buffer[..bytes_read]).to_string(),
                 };
                 let _ = app.emit("serial-data", payload);
             }
@@ -393,6 +394,7 @@ struct SerialDataEvent {
     port: String,
     timestamp_ms: u128,
     data_hex: String,
+    data_ascii: String,
 }
 
 #[tauri::command]

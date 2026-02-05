@@ -34,7 +34,7 @@ function initializeSerialEvents() {
 
         const receiveArea = getReceiveAreaForPort(payload.port);
         if (receiveArea) {
-            addDataLine(receiveArea, 'RX', payload.data_hex ?? '', formatTimestampMs(payload.timestamp_ms));
+            addDataLine(receiveArea, 'RX', formatReceivedPayload(payload), formatTimestampMs(payload.timestamp_ms));
         }
     });
 }
@@ -894,4 +894,12 @@ async function savePortParams(selectedItem) {
     }
 
     return false;
+}
+
+function formatReceivedPayload(payload) {
+    const mode = document.querySelector('.tab-content.active .mode-select')?.value ?? 'HEX';
+    if (mode === 'HEX') {
+        return payload?.data_hex ?? '';
+    }
+    return payload?.data_ascii ?? payload?.data_hex ?? '';
 }
