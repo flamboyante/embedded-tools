@@ -89,6 +89,18 @@ pub struct WriteResponse {
     pub bytes_written: usize,
 }
 
+#[derive(Clone, Debug, Deserialize)]
+pub struct CrcRequest {
+    pub data: String,
+    #[serde(default)]
+    pub encoding: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct CrcResponse {
+    pub value_hex: String,
+}
+
 #[tauri::command]
 pub fn list_ports() -> Result<Vec<PortSummary>, String> {
     serialport::available_ports()
@@ -350,6 +362,21 @@ fn decode_hex(data: &str) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+fn crc16_ibm(data: &[u8]) -> u16 {
+    let mut crc: u16 = 0x0000;
+    for &byte in data {
+        crc ^= byte as u16;
+        for _ in 0..8 {
+            if (crc & 1) != 0 {
+                crc = (crc >> 1) ^ 0xA001;
+            } else {
+                crc >>= 1;
+            }
+        }
+    }
+    crc
+}
+
 fn apply_port_params(
     port: &mut dyn serialport::SerialPort,
     params: &PortParams,
@@ -405,6 +432,19 @@ pub fn write_data(state: State<'_, SerialState>, request: WriteRequest) -> Resul
 #[tauri::command]
 pub fn set_port_params(state: State<'_, SerialState>, request: SetParamsRequest) -> Result<(), String> {
     set_port_params_inner(&state, request)
+}
+
+#[tauri::command]
+pub fn crc_calc(request: CrcRequest) -> Result<CrcResponse, String> {
+    let bytes = match request.encoding.as_deref() {
+        Some("hex") => decode_hex(&request.data)?,
+        _ => request.data.as_bytes().to_vec(),
+    };
+
+    let crc = crc16_ibm(&bytes);
+    Ok(CrcResponse {
+        value_hex: format!("{:04X}", crc),
+    })
 }
 
 #[cfg(test)]
@@ -532,5 +572,21 @@ mod tests {
     fn decode_hex_rejects_invalid() {
         assert!(decode_hex("0G").is_err());
         assert!(decode_hex("ABC").is_err());
+    }
+
+    #[test]
+    fn crc16_matches_known_vector() {
+        assert_eq!(crc16_ibm(b"123456789"), 0xBB3D);
+    }
+
+    #[test]
+    fn crc_calc_handles_hex() {
+        let response = crc_calc(CrcRequest {
+            data: "313233343536373839".to_string(),
+            encoding: Some("hex".to_string()),
+        })
+        .expect("crc_calc should succeed");
+
+        assert_eq!(response.value_hex, "BB3D");
     }
 }

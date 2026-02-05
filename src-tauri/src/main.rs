@@ -10,7 +10,8 @@ fn main() {
             serial::open_port,
             serial::close_port,
             serial::write_data,
-            serial::set_port_params
+            serial::set_port_params,
+            serial::crc_calc
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
