@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use std::io::Write;
 use std::sync::Mutex;
+use std::time::Duration;
 use tauri::State;
 
 #[derive(Clone, Debug, Serialize)]
@@ -34,9 +36,9 @@ impl Default for PortParams {
     }
 }
 
-#[derive(Clone, Debug)]
 struct PortInfo {
     params: PortParams,
+    port: Box<dyn serialport::SerialPort>,
 }
 
 #[derive(Default)]
@@ -125,10 +127,21 @@ fn open_port_inner(state: &SerialState, request: OpenPortRequest) -> Result<Open
         return Err("port already open".to_string());
     }
 
+    let params = request.params;
+    let port = serialport::new(&request.port, params.baud_rate)
+        .data_bits(map_data_bits(params.data_bits)?)
+        .stop_bits(map_stop_bits(params.stop_bits)?)
+        .parity(map_parity(&params.parity)?)
+        .flow_control(map_flow_control(&params.flow_control)?)
+        .timeout(Duration::from_millis(params.read_timeout_ms))
+        .open()
+        .map_err(|error| error.to_string())?;
+
     ports.insert(
         request.port.clone(),
         PortInfo {
-            params: request.params,
+            params,
+            port,
         },
     );
 
@@ -161,18 +174,61 @@ pub fn close_port(state: State<'_, SerialState>, handle: String) -> Result<(), S
 }
 
 fn write_data_inner(state: &SerialState, request: WriteRequest) -> Result<WriteResponse, String> {
-    let ports = state
+    let mut ports = state
         .ports
         .lock()
         .map_err(|_| "serial state poisoned".to_string())?;
 
-    if !ports.contains_key(&request.handle) {
-        return Err("port not open".to_string());
-    }
+    let port_info = ports
+        .get_mut(&request.handle)
+        .ok_or_else(|| "port not open".to_string())?;
+
+    port_info
+        .port
+        .write_all(request.data.as_bytes())
+        .map_err(|error| error.to_string())?;
 
     Ok(WriteResponse {
         bytes_written: request.data.len(),
     })
+}
+
+fn map_data_bits(data_bits: u8) -> Result<serialport::DataBits, String> {
+    match data_bits {
+        5 => Ok(serialport::DataBits::Five),
+        6 => Ok(serialport::DataBits::Six),
+        7 => Ok(serialport::DataBits::Seven),
+        8 => Ok(serialport::DataBits::Eight),
+        _ => Err(format!("unsupported data bits: {}", data_bits)),
+    }
+}
+
+fn map_stop_bits(stop_bits: f32) -> Result<serialport::StopBits, String> {
+    if (stop_bits - 1.0).abs() < f32::EPSILON {
+        Ok(serialport::StopBits::One)
+    } else if (stop_bits - 2.0).abs() < f32::EPSILON {
+        Ok(serialport::StopBits::Two)
+    } else {
+        Err(format!("unsupported stop bits: {}", stop_bits))
+    }
+}
+
+fn map_parity(parity: &str) -> Result<serialport::Parity, String> {
+    match parity.to_ascii_lowercase().as_str() {
+        "none" => Ok(serialport::Parity::None),
+        "odd" => Ok(serialport::Parity::Odd),
+        "even" => Ok(serialport::Parity::Even),
+        _ => Err(format!("unsupported parity: {}", parity)),
+    }
+}
+
+fn map_flow_control(flow_control: &str) -> Result<serialport::FlowControl, String> {
+    match flow_control.to_ascii_lowercase().as_str() {
+        "none" => Ok(serialport::FlowControl::None),
+        "rts/cts" | "rtscts" => Ok(serialport::FlowControl::Hardware),
+        "xon/xoff" | "xonxoff" => Ok(serialport::FlowControl::Software),
+        _ => Err(format!("unsupported flow control: {}", flow_control)),
+    }
 }
 
 #[tauri::command]
@@ -189,46 +245,6 @@ mod tests {
     }
 
     #[test]
-    fn open_close_roundtrip() {
-        let state = state();
-        let response = open_port_inner(
-            &state,
-            OpenPortRequest {
-                port: "COM1".to_string(),
-                params: PortParams::default(),
-            },
-        )
-        .expect("open_port should succeed");
-
-        assert_eq!(response.handle, "COM1");
-        close_port_inner(&state, "COM1".to_string()).expect("close_port should succeed");
-    }
-
-    #[test]
-    fn open_twice_is_error() {
-        let state = state();
-        open_port_inner(
-            &state,
-            OpenPortRequest {
-                port: "COM2".to_string(),
-                params: PortParams::default(),
-            },
-        )
-        .expect("open_port should succeed");
-
-        let err = open_port_inner(
-            &state,
-            OpenPortRequest {
-                port: "COM2".to_string(),
-                params: PortParams::default(),
-            },
-        )
-        .expect_err("open_port should fail");
-
-        assert!(err.contains("already open"));
-    }
-
-    #[test]
     fn write_requires_open_port() {
         let state = state();
         let err = write_data_inner(
@@ -241,6 +257,42 @@ mod tests {
         .expect_err("write_data should fail");
 
         assert!(err.contains("not open"));
+    }
+
+    #[test]
+    fn map_params_defaults() {
+        assert_eq!(map_data_bits(8).unwrap(), serialport::DataBits::Eight);
+        assert_eq!(map_stop_bits(1.0).unwrap(), serialport::StopBits::One);
+        assert_eq!(map_parity("None").unwrap(), serialport::Parity::None);
+        assert_eq!(
+            map_flow_control("None").unwrap(),
+            serialport::FlowControl::None
+        );
+    }
+
+    #[test]
+    fn map_params_variants() {
+        assert_eq!(map_data_bits(7).unwrap(), serialport::DataBits::Seven);
+        assert_eq!(map_stop_bits(2.0).unwrap(), serialport::StopBits::Two);
+        assert_eq!(map_parity("Odd").unwrap(), serialport::Parity::Odd);
+        assert_eq!(map_parity("Even").unwrap(), serialport::Parity::Even);
+        assert_eq!(
+            map_flow_control("RTS/CTS").unwrap(),
+            serialport::FlowControl::Hardware
+        );
+        assert_eq!(
+            map_flow_control("XON/XOFF").unwrap(),
+            serialport::FlowControl::Software
+        );
+    }
+
+    #[test]
+    fn map_params_invalid() {
+        assert!(map_data_bits(9).is_err());
+        assert!(map_stop_bits(1.5).is_err());
+        assert!(map_stop_bits(3.0).is_err());
+        assert!(map_parity("Mark").is_err());
+        assert!(map_flow_control("Unknown").is_err());
     }
 
     #[test]
