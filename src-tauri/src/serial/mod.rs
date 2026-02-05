@@ -6,6 +6,9 @@ use tauri::State;
 #[derive(Clone, Debug, Serialize)]
 pub struct PortSummary {
     pub name: String,
+    pub description: Option<String>,
+    pub vid: Option<u16>,
+    pub pid: Option<u16>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -73,8 +76,43 @@ pub struct WriteResponse {
 }
 
 #[tauri::command]
-pub fn list_ports() -> Vec<PortSummary> {
-    Vec::new()
+pub fn list_ports() -> Result<Vec<PortSummary>, String> {
+    serialport::available_ports()
+        .map(|ports| ports.iter().map(summarize_port).collect())
+        .map_err(|error| error.to_string())
+}
+
+fn summarize_port(info: &serialport::SerialPortInfo) -> PortSummary {
+    match &info.port_type {
+        serialport::SerialPortType::UsbPort(usb) => PortSummary {
+            name: info.port_name.clone(),
+            description: usb
+                .product
+                .clone()
+                .or_else(|| usb.manufacturer.clone())
+                .or_else(|| usb.serial_number.clone()),
+            vid: Some(usb.vid),
+            pid: Some(usb.pid),
+        },
+        serialport::SerialPortType::BluetoothPort => PortSummary {
+            name: info.port_name.clone(),
+            description: Some("Bluetooth".to_string()),
+            vid: None,
+            pid: None,
+        },
+        serialport::SerialPortType::PciPort => PortSummary {
+            name: info.port_name.clone(),
+            description: Some("PCI".to_string()),
+            vid: None,
+            pid: None,
+        },
+        serialport::SerialPortType::Unknown => PortSummary {
+            name: info.port_name.clone(),
+            description: None,
+            vid: None,
+            pid: None,
+        },
+    }
 }
 
 fn open_port_inner(state: &SerialState, request: OpenPortRequest) -> Result<OpenPortResponse, String> {
@@ -203,5 +241,39 @@ mod tests {
         .expect_err("write_data should fail");
 
         assert!(err.contains("not open"));
+    }
+
+    #[test]
+    fn summarize_usb_port() {
+        let info = serialport::SerialPortInfo {
+            port_name: "COM9".to_string(),
+            port_type: serialport::SerialPortType::UsbPort(serialport::UsbPortInfo {
+                vid: 0x1234,
+                pid: 0x5678,
+                serial_number: Some("ABC".to_string()),
+                manufacturer: Some("ACME".to_string()),
+                product: Some("Widget".to_string()),
+            }),
+        };
+
+        let summary = summarize_port(&info);
+        assert_eq!(summary.name, "COM9");
+        assert_eq!(summary.description.as_deref(), Some("Widget"));
+        assert_eq!(summary.vid, Some(0x1234));
+        assert_eq!(summary.pid, Some(0x5678));
+    }
+
+    #[test]
+    fn summarize_unknown_port() {
+        let info = serialport::SerialPortInfo {
+            port_name: "COM10".to_string(),
+            port_type: serialport::SerialPortType::Unknown,
+        };
+
+        let summary = summarize_port(&info);
+        assert_eq!(summary.name, "COM10");
+        assert!(summary.description.is_none());
+        assert!(summary.vid.is_none());
+        assert!(summary.pid.is_none());
     }
 }
