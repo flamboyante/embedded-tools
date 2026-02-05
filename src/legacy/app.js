@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeTime();
     initializeSendFunctionality();
     initializeCommandHistory();
+    initializeCommandList();
     document.querySelectorAll('.send-section').forEach(loadHistoryFromStorage);
     initializeSerialList();
     initializeReceiveActions();
@@ -1010,4 +1011,26 @@ function updateTrimIndicator(section, count) {
         header.appendChild(indicator);
     }
     indicator.textContent = `??: ${count}`;
+}
+
+function initializeCommandList() {
+    document.addEventListener('click', function(event) {
+        const item = event.target.closest('.command-item');
+        if (!item) {
+            return;
+        }
+
+        const sendSection = document.querySelector('.tab-content.active .send-section');
+        if (!sendSection) {
+            return;
+        }
+
+        const textarea = sendSection.querySelector('.send-textarea');
+        if (!textarea) {
+            return;
+        }
+
+        textarea.value = item.textContent.replace(/^?\s*/, '');
+        textarea.focus();
+    });
 }

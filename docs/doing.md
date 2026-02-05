@@ -14,8 +14,8 @@
 | 收发显示与编码 | 必要 | 进行中(接收显示已接通/发送编码基础) | HEX/ASCII 切换、时间戳 | JS | 接收显示(HEX/ASCII 切换)/发送编码(已接通)/时间戳 | `src/legacy/app.js` |
 | 发送历史与定时发送 | 必要 | 已完成(基础) | 发送历史可复用，定时发送可开关 | JS | 历史存储(已完成)/定时发送(已完成) | `src/legacy/app.js` |
 | 接收区环形缓存 | 必要 | 已完成(丢弃标记) | 超过 1 万行自动丢旧 | JS | 环形缓冲策略/丢弃标记 | `src/legacy/app.js` |
-| 日志导出 | 必要 | 进行中(落盘已接通) | 导出 txt/csv | Rust + JS | 后端落盘/前端触发 | `src-tauri/src/storage.rs`, `src/legacy/app.js` |
-| 指令列表/宏 | 拓展 | 未完成 | 指令快速发送 | JS | 指令集管理 | `src/legacy/app.js` |
+| 日志导出 | 必要 | 已完成(基础) | 导出 txt/csv | Rust + JS | 后端落盘/前端触发 | `src-tauri/src/storage.rs`, `src/legacy/app.js` |
+| 指令列表/宏 | 拓展 | 已完成(基础) | 指令快速发送 | JS | 指令点击填充 | `src/legacy/app.js` |
 | CRC/校验工具 | 拓展 | 已完成(基础) | 输入字节返回 CRC | Rust | CRC16-IBM 计算命令 | `src-tauri/src/serial/mod.rs` |
 | 协议解析插件接口 | 拓展 | 已完成(基础) | 插件可解析帧并展示 | Rust | `ProtocolParser` trait + dummy | `src-tauri/src/plugins/mod.rs` |
 | 自动化脚本接口占位 | 拓展 | 已完成(占位) | 仅 API 占位 | Rust + JS | 不实现执行引擎 | `src-tauri/src/automation/mod.rs` |
