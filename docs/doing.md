@@ -21,4 +21,4 @@
 | 自动化脚本接口占位 | 拓展 | 已完成(占位) | 仅 API 占位 | Rust + JS | 不实现执行引擎 | `src-tauri/src/automation/mod.rs` |
 | 文档：README/架构/串口/插件 | 必要 | 已完成(基础) | 文档可指导开发与使用 | Markdown | 使用/架构/模块/插件说明 | `docs/README.md`, `docs/ARCHITECTURE.md` |
 | 测试：Rust/前端 stub | 必要 | 已完成(占位) | 单测/集成测试可运行 | Rust + JS | 测试入口占位 | `src-tauri/src/tests/README.md`, `src/tests/README.md` |
-| 打包发布与图标 | 拓展 | 未完成 | 可生成安装包与图标 | Tauri Bundle | bundle 配置与资源 | `src-tauri/tauri.conf.json` |
+| 打包发布与图标 | 拓展 | 已完成(基础) | 可生成安装包与图标 | Tauri Bundle | bundle 启用/图标配置 | `src-tauri/tauri.conf.json` |
