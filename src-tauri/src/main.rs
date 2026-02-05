@@ -2,6 +2,7 @@
 
 mod serial;
 mod plugins;
+mod automation;
 
 fn main() {
     tauri::Builder::default()

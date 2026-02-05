@@ -18,7 +18,7 @@
 | 指令列表/宏 | 拓展 | 未完成 | 指令快速发送 | JS | 指令集管理 | `src/legacy/app.js` |
 | CRC/校验工具 | 拓展 | 已完成(基础) | 输入字节返回 CRC | Rust | CRC16-IBM 计算命令 | `src-tauri/src/serial/mod.rs` |
 | 协议解析插件接口 | 拓展 | 已完成(基础) | 插件可解析帧并展示 | Rust | `ProtocolParser` trait + dummy | `src-tauri/src/plugins/mod.rs` |
-| 自动化脚本接口占位 | 拓展 | 未完成 | 仅 API 占位 | Rust + JS | 不实现执行引擎 | `src-tauri/src` |
+| 自动化脚本接口占位 | 拓展 | 已完成(占位) | 仅 API 占位 | Rust + JS | 不实现执行引擎 | `src-tauri/src/automation/mod.rs` |
 | 文档：README/架构/串口/插件 | 必要 | 未完成 | 文档可指导开发与使用 | Markdown | 使用/架构/模块/插件说明 | `docs/README.md`, `docs/ARCHITECTURE.md` |
 | 测试：Rust/前端 stub | 必要 | 未完成 | 单测/集成测试可运行 | Rust + JS | 串口模拟 I/O、前端逻辑测试 | `src-tauri/src/tests`, `src/tests` |
 | 打包发布与图标 | 拓展 | 未完成 | 可生成安装包与图标 | Tauri Bundle | bundle 配置与资源 | `src-tauri/tauri.conf.json` |
