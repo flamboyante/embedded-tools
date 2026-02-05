@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeBottomLogActions();
     initializeConfigButtons();
     initializeSerialEvents();
+    refreshSerialList();
     startSimulatedData();
 });
 
@@ -792,4 +793,66 @@ function startSimulatedData() {
         const randomMessage = messages[Math.floor(Math.random() * messages.length)];
         addDataLine(receiveArea, 'RX', randomMessage);
     }, 3000);
+}
+
+function refreshSerialList() {
+    if (!tauriInvoke) {
+        return Promise.resolve(false);
+    }
+
+    return invokeCommand('list_ports')
+        .then(ports => {
+            if (!Array.isArray(ports)) {
+                return false;
+            }
+
+            const list = document.querySelector('.serial-list');
+            if (!list) {
+                return false;
+            }
+
+            const baudRate = document.querySelector('.config-grid .config-select')?.value ?? '115200';
+            list.innerHTML = '';
+
+            ports.forEach(port => {
+                const item = document.createElement('div');
+                item.className = "serial-item";
+                const details = formatPortDetails(port);
+                item.innerHTML = `
+                    <div class="serial-info">
+                        <span class="serial-name">${port.name}</span>
+                        <span class="serial-baud">${baudRate}</span>
+                    </div>
+                    <span class="serial-status">? ???</span>
+                    <div class="serial-details">
+                        <span>${details}</span>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+
+            const firstItem = list.querySelector('.serial-item');
+            if (firstItem) {
+                selectSerialItem(firstItem);
+            }
+
+            return true;
+        })
+        .catch(error => {
+            console.warn('list_ports failed', error);
+            return false;
+        });
+}
+
+function formatPortDetails(port) {
+    const parts = [];
+    if (port?.description) {
+        parts.push(port.description);
+    }
+    if (port?.vid != null && port?.pid != null) {
+        const vid = port.vid.toString(16).padStart(4, "0");
+        const pid = port.pid.toString(16).padStart(4, "0");
+        parts.push(`VID:PID ${vid}:${pid}`);
+    }
+    return parts.length ? parts.join(" | ") : "????";
 }
