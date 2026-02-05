@@ -34,7 +34,7 @@ function initializeSerialEvents() {
 
         const receiveArea = getReceiveAreaForPort(payload.port);
         if (receiveArea) {
-            addDataLine(receiveArea, 'RX', payload.data_hex ?? '');
+            addDataLine(receiveArea, 'RX', payload.data_hex ?? '', formatTimestampMs(payload.timestamp_ms));
         }
     });
 }
@@ -694,11 +694,12 @@ function flashSerialItem(item) {
     setTimeout(() => item.classList.remove('flash'), 600);
 }
 
-function addDataLine(receiveArea, direction, data) {
+function addDataLine(receiveArea, direction, data, timestamp) {
     const dataLine = document.createElement('div');
     dataLine.className = 'data-line ' + direction.toLowerCase();
+    const ts = timestamp ?? getCurrentTimestamp();
     dataLine.innerHTML = `
-        <span class="timestamp">[${getCurrentTimestamp()}]</span>
+        <span class="timestamp">[${ts}]</span>
         <span class="direction">${direction}:</span>
         <span class="data">${escapeHtml(data)}</span>
     `;
@@ -864,4 +865,16 @@ function getSendEncoding(sendSection) {
         return 'hex';
     }
     return 'ascii';
+}
+
+function formatTimestampMs(timestampMs) {
+    if (!timestampMs) {
+        return null;
+    }
+    const date = new Date(timestampMs);
+    const hours = date.getHours().toString().padStart(2, '0');
+    const minutes = date.getMinutes().toString().padStart(2, '0');
+    const seconds = date.getSeconds().toString().padStart(2, '0');
+    const millis = date.getMilliseconds().toString().padStart(3, '0');
+    return `${hours}:${minutes}:${seconds}.${millis}`;
 }
