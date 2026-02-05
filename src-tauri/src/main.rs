@@ -1,6 +1,7 @@
 ﻿#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod serial;
+mod plugins;
 
 fn main() {
     tauri::Builder::default()
