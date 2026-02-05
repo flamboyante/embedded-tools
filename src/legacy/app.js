@@ -135,7 +135,7 @@ async function closeSelectedPort(selectedItem) {
     return false;
 }
 
-function sendToBackend(payload) {
+function sendToBackend(payload, encoding) {
     if (!tauriInvoke) {
         return;
     }
@@ -146,7 +146,8 @@ function sendToBackend(payload) {
         return;
     }
 
-    invokeCommand('write_data', { handle, data: payload }).catch(error => {
+    const request = encoding ? { handle, data: payload, encoding } : { handle, data: payload };
+    invokeCommand('write_data', request).catch(error => {
         console.warn('write_data failed', error);
     });
 }
@@ -384,7 +385,7 @@ function sendFromSection(sendSection, options) {
         }, 500);
     }
 
-    sendToBackend(payload);
+    sendToBackend(payload, getSendEncoding(sendSection));
 
     if (!config.keepInput) {
         textarea.value = '';
@@ -855,4 +856,12 @@ function formatPortDetails(port) {
         parts.push(`VID:PID ${vid}:${pid}`);
     }
     return parts.length ? parts.join(" | ") : "????";
+}
+
+function getSendEncoding(sendSection) {
+    const mode = sendSection?.querySelector('.mode-select')?.value ?? 'ASCII';
+    if (mode === 'HEX') {
+        return 'hex';
+    }
+    return 'ascii';
 }

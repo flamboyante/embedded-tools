@@ -74,6 +74,8 @@ pub struct OpenPortResponse {
 pub struct WriteRequest {
     pub handle: String,
     pub data: String,
+    #[serde(default)]
+    pub encoding: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -164,15 +166,20 @@ fn write_data_inner(state: &SerialState, request: WriteRequest) -> Result<WriteR
         .get_mut(&request.handle)
         .ok_or_else(|| "port not open".to_string())?;
 
+    let bytes = match request.encoding.as_deref() {
+        Some("hex") => decode_hex(&request.data)?,
+        _ => request.data.as_bytes().to_vec(),
+    };
+
     port_info
         .port
         .lock()
         .map_err(|_| "serial port poisoned".to_string())?
-        .write_all(request.data.as_bytes())
+        .write_all(&bytes)
         .map_err(|error| error.to_string())?;
 
     Ok(WriteResponse {
-        bytes_written: request.data.len(),
+        bytes_written: bytes.len(),
     })
 }
 
@@ -310,6 +317,32 @@ fn bytes_to_hex(data: &[u8]) -> String {
     output
 }
 
+fn decode_hex(data: &str) -> Result<Vec<u8>, String> {
+    let mut bytes = Vec::with_capacity(data.len() / 2);
+    let mut high: Option<u32> = None;
+
+    for ch in data.chars() {
+        if ch.is_whitespace() {
+            continue;
+        }
+        let value = ch
+            .to_digit(16)
+            .ok_or_else(|| format!("invalid hex character: {}", ch))?;
+        if let Some(high_val) = high {
+            bytes.push(((high_val << 4) | value) as u8);
+            high = None;
+        } else {
+            high = Some(value);
+        }
+    }
+
+    if high.is_some() {
+        return Err("hex string has odd length".to_string());
+    }
+
+    Ok(bytes)
+}
+
 #[derive(Clone, Debug, Serialize)]
 struct SerialDataEvent {
     port: String,
@@ -338,6 +371,7 @@ mod tests {
             WriteRequest {
                 handle: "COM3".to_string(),
                 data: "ping".to_string(),
+                encoding: None,
             },
         )
         .expect_err("write_data should fail");
@@ -419,5 +453,17 @@ mod tests {
     fn bytes_to_hex_formats() {
         let data = [0x01, 0xAB, 0x00];
         assert_eq!(bytes_to_hex(&data), "01 AB 00");
+    }
+
+    #[test]
+    fn decode_hex_parses() {
+        let data = decode_hex("01 ab 0F").expect("hex should parse");
+        assert_eq!(data, vec![0x01, 0xAB, 0x0F]);
+    }
+
+    #[test]
+    fn decode_hex_rejects_invalid() {
+        assert!(decode_hex("0G").is_err());
+        assert!(decode_hex("ABC").is_err());
     }
 }
