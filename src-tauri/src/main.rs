@@ -4,6 +4,7 @@ mod serial;
 mod plugins;
 mod automation;
 mod storage;
+mod ycyk_rust;
 
 fn main() {
     tauri::Builder::default()

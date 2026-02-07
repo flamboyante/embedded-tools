@@ -1,4 +1,6 @@
-﻿{
+{
   "files.encoding": "utf8",
-  "files.autoGuessEncoding": true
+  "files.autoGuessEncoding": true,
+  "trae.tab.enableRename": false,
+  "trae.tab.enableAutoImport": false
 }
