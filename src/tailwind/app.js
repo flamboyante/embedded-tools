@@ -14,7 +14,9 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeConfigButtons();
     initializeSerialEvents();
     refreshSerialList();
-    startSimulatedData();
+    if (!tauriInvoke) {
+        startSimulatedData();
+    }
 });
 
 const LOOP_INTERVAL_MS = 1000;
@@ -201,6 +203,7 @@ function initializeTabs() {
             tab.remove();
             const content = document.getElementById('content-' + tabId);
             if (content) {
+                stopLoopTimersForTab(content);
                 content.remove();
             }
             return;
@@ -384,9 +387,11 @@ function sendFromSection(sendSection, options) {
 
     if (receiveArea) {
         addDataLine(receiveArea, 'TX', payload);
-        setTimeout(() => {
-            addDataLine(receiveArea, 'RX', 'Response: OK');
-        }, 500);
+        if (!tauriInvoke) {
+            setTimeout(() => {
+                addDataLine(receiveArea, 'RX', 'Response: OK');
+            }, 500);
+        }
     }
 
     sendToBackend(payload, getSendEncoding(sendSection));
@@ -418,6 +423,39 @@ function toggleLoopSend(sendSection, button) {
     loopSendTimers.set(sendSection, timer);
     button.classList.add('is-looping');
     button.textContent = '停止循环';
+}
+
+function stopLoopSend(sendSection) {
+    if (!loopSendTimers.has(sendSection)) {
+        return false;
+    }
+
+    clearInterval(loopSendTimers.get(sendSection));
+    loopSendTimers.delete(sendSection);
+
+    const loopButton = sendSection.querySelector('.send-actions .btn:nth-child(3)');
+    if (loopButton) {
+        loopButton.classList.remove('is-looping');
+        loopButton.textContent = '循环发送';
+    }
+    return true;
+}
+
+function stopLoopTimersForTab(tabContent) {
+    if (!tabContent) {
+        return;
+    }
+    const sendSection = tabContent.querySelector('.send-section');
+    if (sendSection) {
+        stopLoopSend(sendSection);
+    }
+}
+
+function getTabContentByPortName(portName) {
+    if (!portName) {
+        return null;
+    }
+    return document.getElementById('content-' + portName.toLowerCase());
 }
 
 function saveToHistory(sendSection) {
@@ -638,20 +676,36 @@ function initializeConfigButtons() {
             return;
         }
 
-        const label = button.textContent.trim();
         const selectedItem = document.querySelector('.serial-item.selected');
         if (!selectedItem) {
             return;
         }
 
-        if (label === '连接') {
-            setSerialConnected(selectedItem, true);
-        } else if (label === '断开') {
-            setSerialConnected(selectedItem, false);
-        } else if (label === '刷新') {
-            highlightSerialList();
-        } else if (label === '保存配置') {
-            flashSerialItem(selectedItem);
+        const buttons = Array.from(buttonGroup.querySelectorAll('.btn'));
+        const actionIndex = buttons.indexOf(button);
+
+        if (actionIndex === 0) {
+            const connected = await openSelectedPort(selectedItem);
+            if (connected) {
+                setSerialConnected(selectedItem, true);
+            }
+        } else if (actionIndex === 1) {
+            const disconnected = await closeSelectedPort(selectedItem);
+            if (disconnected) {
+                setSerialConnected(selectedItem, false);
+                const portName = getSelectedPortName(selectedItem);
+                stopLoopTimersForTab(getTabContentByPortName(portName));
+            }
+        } else if (actionIndex === 2) {
+            const refreshed = await refreshSerialList();
+            if (!refreshed) {
+                highlightSerialList();
+            }
+        } else if (actionIndex === 3) {
+            const saved = await savePortParams(selectedItem);
+            if (saved) {
+                flashSerialItem(selectedItem);
+            }
         }
     });
 }
@@ -908,7 +962,10 @@ async function savePortParams(selectedItem) {
 }
 
 function formatReceivedPayload(payload) {
-    const mode = document.querySelector('.tab-content.active .mode-select')?.value ?? 'HEX';
+    const tabContent = getTabContentByPortName(payload?.port);
+    const mode = tabContent?.querySelector('.mode-select')?.value
+        ?? document.querySelector('.tab-content.active .mode-select')?.value
+        ?? 'HEX';
     if (mode === 'HEX') {
         return payload?.data_hex ?? '';
     }
