@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeBottomLogActions();
     initializeConfigButtons();
     initializeSerialEvents();
+    initializeLifecycleCleanup();
     refreshSerialList();
     if (!tauriInvoke) {
         startSimulatedData();
@@ -186,7 +187,7 @@ function initializeTabs() {
         return;
     }
 
-    tabsContainer.addEventListener('click', function(event) {
+    tabsContainer.addEventListener('click', async function(event) {
         const closeBtn = event.target.closest('.tab-close');
         if (closeBtn) {
             event.stopPropagation();
@@ -206,6 +207,7 @@ function initializeTabs() {
                 stopLoopTimersForTab(content);
                 content.remove();
             }
+            await closePortForTab(tabId);
             return;
         }
 
@@ -423,6 +425,61 @@ function toggleLoopSend(sendSection, button) {
     loopSendTimers.set(sendSection, timer);
     button.classList.add('is-looping');
     button.textContent = '停止循环';
+}
+
+function initializeLifecycleCleanup() {
+    window.addEventListener('beforeunload', function() {
+        stopAllLoopTimers();
+        closeAllOpenPorts();
+    });
+}
+
+function findPortNameByTabId(tabId) {
+    for (const portName of portHandles.keys()) {
+        if (portName.toLowerCase() === tabId) {
+            return portName;
+        }
+    }
+    return null;
+}
+
+async function closePortForTab(tabId) {
+    if (!tauriInvoke || !tabId) {
+        return false;
+    }
+
+    const portName = findPortNameByTabId(tabId);
+    if (!portName) {
+        return false;
+    }
+
+    const handle = portHandles.get(portName) || portName;
+    try {
+        await invokeCommand('close_port', { handle });
+    } catch (error) {
+        console.warn('close_port on tab close failed', error);
+    }
+    portHandles.delete(portName);
+    return true;
+}
+
+function closeAllOpenPorts() {
+    if (!tauriInvoke || portHandles.size === 0) {
+        return;
+    }
+
+    for (const [portName, handle] of portHandles.entries()) {
+        invokeCommand('close_port', { handle: handle || portName }).catch(error => {
+            console.warn('close_port on unload failed', error);
+        });
+    }
+    portHandles.clear();
+}
+
+function stopAllLoopTimers() {
+    for (const sendSection of Array.from(loopSendTimers.keys())) {
+        stopLoopSend(sendSection);
+    }
 }
 
 function stopLoopSend(sendSection) {
