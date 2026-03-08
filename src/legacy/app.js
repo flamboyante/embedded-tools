@@ -1030,7 +1030,7 @@ function initializeCommandList() {
             return;
         }
 
-        textarea.value = item.textContent.replace(/^?\s*/, '');
+        textarea.value = item.textContent.replace(/^[•·\-*]?\s*/, '');
         textarea.focus();
     });
 }
